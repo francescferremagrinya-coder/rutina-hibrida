@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pla Híbrid — Fase 1</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f3ef;
+    --card: #ffffff;
+    --dark: #141414;
+    --muted: #888;
+    --border: #e8e7e2;
+    --gym-bg: #eef6ee;
+    --gym-text: #2a6b2a;
+    --gym-accent: #3d8b3d;
+    --run-bg: #e8f0fb;
+    --run-text: #1a4fa0;
+    --run-accent: #2563eb;
+    --mnt-bg: #fef3e2;
+    --mnt-text: #b45309;
+    --mnt-accent: #d97706;
+    --priority: #f59e0b;
+    --radius: 10px;
+    --shadow: 0 1px 6px rgba(0,0,0,0.07);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+
+  header {
+    background: var(--dark);
+    color: #fff;
+    padding: 28px 20px 22px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  header .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2.5px;
+    color: #666;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.1;
+  }
+
+  header .sub {
+    font-size: 12px;
+    color: #777;
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .day-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 14px 16px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .day-tabs::-webkit-scrollbar { display: none; }
+
+  .day-tab {
+    flex-shrink: 0;
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    background: #e4e3de;
+    color: #666;
+    transition: background 0.15s, color 0.15s;
+    letter-spacing: 0.5px;
+  }
+
+  .day-tab.active {
+    background: var(--dark);
+    color: #fff;
+  }
+
+  .content {
+    padding: 14px 16px 0;
+  }
+
+  .day-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 18px 13px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .day-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--dark);
+    line-height: 1.3;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .exercise {
+    padding: 13px 18px;
+    border-bottom: 1px solid #f2f1ec;
+    position: relative;
+  }
+  .exercise:last-child { border-bottom: none; }
+
+  .exercise.priority {
+    border-left: 3px solid var(--priority);
+  }
+  .exercise:not(.priority) {
+    border-left: 3px solid transparent;
+  }
+
+  .ex-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .ex-name {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--dark);
+    flex: 1;
+    line-height: 1.3;
+  }
+
+  .badges {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    flex-shrink: 0;
+  }
+
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .badge-sets { background: #eeede8; color: #666; }
+  .badge-reps { font-weight: 500; }
+  .badge-rest { background: #eeede8; color: #999; }
+
+  .ex-note {
+    font-size: 12px;
+    color: #888;
+    line-height: 1.5;
+    margin-bottom: 8px;
+  }
+
+  /* Weight log */
+  .weight-section {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .weight-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: #aaa;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  .weight-input {
+    flex: 1;
+    min-width: 0;
+    background: #f7f6f2;
+    border: 1px solid #e4e3de;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--dark);
+    outline: none;
+    transition: border 0.15s;
+  }
+  .weight-input:focus {
+    border-color: #aaa;
+  }
+  .weight-input::placeholder {
+    color: #ccc;
+  }
+
+  .weight-save {
+    background: var(--dark);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+  .weight-save:hover { opacity: 0.8; }
+  .weight-save.saved {
+    background: var(--gym-accent);
+  }
+
+  .weight-history {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .weight-entry {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    background: #f2f1ec;
+    border-radius: 4px;
+    padding: 2px 7px;
+    color: #666;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .weight-entry .date {
+    color: #bbb;
+  }
+
+  .weight-entry .del {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #ccc;
+    font-size: 11px;
+    padding: 0;
+    line-height: 1;
+  }
+  .weight-entry .del:hover { color: #e55; }
+
+  /* Rules */
+  .rules-card {
+    background: var(--dark);
+    border-radius: var(--radius);
+    padding: 18px 18px;
+    margin-top: 14px;
+  }
+
+  .rules-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: #555;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .rule {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 9px;
+    align-items: flex-start;
+  }
+  .rule:last-child { margin-bottom: 0; }
+
+  .rule-icon { font-size: 14px; line-height: 1.2; flex-shrink: 0; }
+  .rule-text { font-size: 12.5px; color: #bbb; line-height: 1.55; }
+
+  .phase-note {
+    background: #fffbeb;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-size: 12px;
+    color: #78350f;
+    line-height: 1.6;
+    border-left: 3px solid var(--mnt-accent);
+    margin-top: 14px;
+  }
+  .phase-note strong { color: #92400e; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--dark);
+    color: #fff;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 8px 18px;
+    border-radius: 20px;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 999;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Fase 1 · 8–12 setmanes</div>
+  <h1>Pla Híbrid</h1>
+  <div class="sub">Gym · Running · Muntanya</div>
+</header>
+
+<div class="day-tabs" id="tabs"></div>
+
+<div class="content" id="content"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DAYS = [
+  {
+    id:"dll", label:"Dll", title:"Força Tren Inferior + Core",
+    tag:"GYM", tagBg:"var(--gym-bg)", tagColor:"var(--gym-text)", accent:"var(--gym-accent)",
+    badgeBg:"var(--gym-bg)", badgeColor:"var(--gym-text)",
+    exercises:[
+      { id:"hip-thrust", name:"Hip Thrust", sets:"4", reps:"10", rest:'90"', note:"Barra o màquina. Apreta glutis 1 seg a dalt. Clau per lumbar.", priority:true },
+      { id:"rdl", name:"Romanian Deadlift (RDL)", sets:"3", reps:"10", rest:'90"', note:"Espatlla enrere, tirar malucs cap enrere. No és un squat.", priority:true },
+      { id:"bss-dll", name:"Bulgarian Split Squat", sets:"3", reps:"8 per cama", rest:'90"', note:"Peu del darrere en banc. Genoll davanter no passa del peu." },
+      { id:"calf-dll", name:"Calf Raises Excèntrics", sets:"3", reps:"15", rest:'60"', note:"Baixa en 4 segons, puja normal. CLAU per la periostitis.", priority:true },
+      { id:"deadbug-dll", name:"Dead Bug", sets:"3", reps:"8 per costat", rest:'45"', note:"Lumbar enganxada a terra tot el temps." },
+      { id:"pallof-dll", name:"Pallof Press", sets:"3", reps:"10 per costat", rest:'45"', note:"Banda o polia. Resisteix la rotació. Core antirotacional." },
+    ]
+  },
+  {
+    id:"dm", label:"Dm", title:"Rodatge Suau Z2",
+    tag:"RUNNING", tagBg:"var(--run-bg)", tagColor:"var(--run-text)", accent:"var(--run-accent)",
+    badgeBg:"var(--run-bg)", badgeColor:"var(--run-text)",
+    exercises:[
+      { id:"escalfament-dm", name:"Escalfament dinàmic", sets:"—", reps:"5 min", rest:"—", note:"Cames, malucs, turmells." },
+      { id:"z2-dm", name:"Rodatge Z2", sets:"—", reps:"35–45 min", rest:"—", note:"Pots mantenir una conversa. FC: 60–70% màx.", priority:true },
+      { id:"strides-dm", name:"Strides (opcional)", sets:"4–6", reps:'20" acceleració', rest:"60\" caminant", note:"Al final. Suaus, no esprintats. Activa la cadència." },
+      { id:"estiraments-dm", name:"Estiraments pantorrilla", sets:"—", reps:"2 min per cama", rest:"—", note:"Gastrocnemi + soli. Prevenció periostitis.", priority:true },
+    ]
+  },
+  {
+    id:"dc", label:"Dc", title:"Tren Superior + Core",
+    tag:"GYM", tagBg:"var(--gym-bg)", tagColor:"var(--gym-text)", accent:"var(--gym-accent)",
+    badgeBg:"var(--gym-bg)", badgeColor:"var(--gym-text)",
+    exercises:[
+      { id:"dominades-dc", name:"Dominades / Lat Pulldown", sets:"4", reps:"6–8 / 10", rest:'90"', note:"Si pots fer dominades, millor. Omòplats actius.", priority:true },
+      { id:"press-dc", name:"Press Inclinat Mancuernes", sets:"3", reps:"10", rest:'75"', note:"Inclinat 30°. Menys estrès lumbar que pla amb barra." },
+      { id:"rem-dc", name:"Rem en Polia Baixa", sets:"3", reps:"12", rest:'75"', note:"Tira del colze, no de la mà. Omòplats junts al final." },
+      { id:"elev-dc", name:"Elevacions Laterals", sets:"3", reps:"15", rest:'45"', note:"Pes lleuger, forma perfecta." },
+      { id:"farmer-dc", name:"Farmer Carry", sets:"3", reps:"30m", rest:'60"', note:"Mancuernes pesades, espatlla estable. Core total.", priority:true },
+      { id:"side-dc", name:"Side Plank + Abducció", sets:"3", reps:"10 per costat", rest:'45"', note:"Aguanta i puja la cama de dalt. Glutis mig actiu." },
+    ]
+  },
+  {
+    id:"dj", label:"Dj", title:"Qualitat: Cues i Progressions",
+    tag:"RUNNING", tagBg:"var(--run-bg)", tagColor:"var(--run-text)", accent:"var(--run-accent)",
+    badgeBg:"var(--run-bg)", badgeColor:"var(--run-text)",
+    exercises:[
+      { id:"esc-dj", name:"Escalfament dinàmic", sets:"—", reps:"10 min", rest:"—", note:"Leg swings, skipping, A-march." },
+      { id:"fartlek-dj", name:"Progressions (fartlek suau)", sets:"6–8", reps:"1 min prog + 2 min suau", rest:"Inclòs", note:"Augmenta el ritme gradualment. No és un interval dur.", priority:true },
+      { id:"skipping-dj", name:"Tècnica: Skipping A", sets:"3", reps:"20m", rest:'60"', note:"Genoll alt, peu aterra sota el cos." },
+      { id:"tornada-dj", name:"Tornada calma + mobilitat", sets:"—", reps:"10 min", rest:"—", note:"Caminant + foam roller a pantorrilles i isquiotibials.", priority:true },
+    ]
+  },
+  {
+    id:"dv", label:"Dv", title:"Força Total + Intro Pliomentria",
+    tag:"GYM", tagBg:"var(--gym-bg)", tagColor:"var(--gym-text)", accent:"var(--gym-accent)",
+    badgeBg:"var(--gym-bg)", badgeColor:"var(--gym-text)",
+    exercises:[
+      { id:"stepup-dv", name:"Step-Up amb Càrrega", sets:"4", reps:"8 per cama", rest:'90"', note:"Pujar empenyent el taló. Transferència directa a pujades.", priority:true },
+      { id:"glute-dv", name:"Glute Bridge Unilateral", sets:"3", reps:"12 per cama", rest:'60"', note:"Una cama a l'aire. Estabilitat de maluc." },
+      { id:"tibial-dv", name:"Tibial Anterior (banda)", sets:"3", reps:"20", rest:'30"', note:"Banda al peu, dorsiflexió. Directe per a la periostitis.", priority:true },
+      { id:"boxjump-dv", name:"Box Jump (baix)", sets:"3", reps:"5", rest:'90"', note:"Caixa 30–40cm. Aterratge suau, absorbeix amb genolls. Res d'ego." },
+      { id:"pit-dv", name:"Press Banca o Dips", sets:"3", reps:"10", rest:'75"', note:"Mantén el volum de pit de la setmana." },
+      { id:"deadbug-dv", name:"Dead Bug", sets:"2", reps:"8 per costat", rest:'45"', note:"Repeteix cada setmana. Base del core." },
+    ]
+  },
+  {
+    id:"ds", label:"Ds/Dg", title:"Sortida Llarga o Descans Actiu",
+    tag:"MUNTANYA", tagBg:"var(--mnt-bg)", tagColor:"var(--mnt-text)", accent:"var(--mnt-accent)",
+    badgeBg:"var(--mnt-bg)", badgeColor:"var(--mnt-text)",
+    exercises:[
+      { id:"marxa-ds", name:"Marxa o Trail suau", sets:"—", reps:"60–120 min", rest:"—", note:"Ritme còmode. Si és muntanya, millor. Acumula temps en peus.", priority:true },
+      { id:"descans-ds", name:"Opció: Descans actiu", sets:"—", reps:"Mobilitat 20 min", rest:"—", note:"Malucs, isquiotibials, turmells. Si les cames estan carregades, descansa." },
+    ]
+  },
+];
+
+const RULES = [
+  { icon:"📈", text:"Augmenta el pes al gym quan puguis fer totes les sèries amb facilitat." },
+  { icon:"🏃", text:"No augmentis el volum de running més d'un 10% per setmana." },
+  { icon:"⚠️", text:"Si notes molèsties tibials: para el running 2 dies, el gym continua." },
+  { icon:"🚫", text:"No facis running el mateix dia que RDL o squat pesat." },
+  { icon:"💤", text:"8 setmanes de fase 1 mínimes. No saltis a pliomentria aviat." },
+];
+
+// Storage helpers
+function getWeights(exId) {
+  try { return JSON.parse(localStorage.getItem('w_' + exId) || '[]'); } catch { return []; }
+}
+function saveWeights(exId, arr) {
+  localStorage.setItem('w_' + exId, JSON.stringify(arr));
+}
+
+let activeDay = 'dll';
+
+function formatDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('ca-ES', { day:'2-digit', month:'2-digit' });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function renderTabs() {
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = DAYS.map(d => `
+    <button class="day-tab${d.id === activeDay ? ' active' : ''}" onclick="setDay('${d.id}')">${d.label}</button>
+  `).join('');
+}
+
+function renderContent() {
+  const day = DAYS.find(d => d.id === activeDay);
+  const content = document.getElementById('content');
+
+  const exercisesHTML = day.exercises.map(ex => {
+    const weights = getWeights(ex.id);
+    const historyHTML = weights.length ? `
+      <div class="weight-history" id="hist-${ex.id}">
+        ${weights.map((w, i) => `
+          <span class="weight-entry">
+            <span class="date">${formatDate(w.date)}</span>
+            <span>${w.value}</span>
+            <button class="del" onclick="deleteWeight('${ex.id}', ${i})" title="Eliminar">×</button>
+          </span>
+        `).join('')}
+      </div>
+    ` : `<div class="weight-history" id="hist-${ex.id}"></div>`;
+
+    const hasWeight = !['—',''].includes(ex.sets) || ex.reps.includes('min') || ex.reps.includes('m') ;
+    // Show weight input for gym exercises and relevant ones
+    const showInput = day.tag === 'GYM' || ex.id.includes('strides') || ex.id.includes('fartlek');
+
+    return `
+      <div class="exercise${ex.priority ? ' priority' : ''}">
+        <div class="ex-top">
+          <span class="ex-name">${ex.name}</span>
+          <div class="badges">
+            ${ex.sets !== '—' ? `<span class="badge badge-sets">${ex.sets} sèr.</span>` : ''}
+            <span class="badge badge-reps" style="background:${day.badgeBg};color:${day.badgeColor}">${ex.reps}</span>
+            ${ex.rest !== '—' ? `<span class="badge badge-rest">${ex.rest}</span>` : ''}
+          </div>
+        </div>
+        <div class="ex-note">${ex.note}</div>
+        ${showInput ? `
+        <div class="weight-section">
+          <span class="weight-label">PES</span>
+          <input class="weight-input" id="inp-${ex.id}" type="text" placeholder="ex: 40kg / 2×20kg" autocomplete="off">
+          <button class="weight-save" id="btn-${ex.id}" onclick="saveWeight('${ex.id}')">Desa</button>
+        </div>
+        ${historyHTML}
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+
+  const rulesHTML = RULES.map(r => `
+    <div class="rule">
+      <span class="rule-icon">${r.icon}</span>
+      <span class="rule-text">${r.text}</span>
+    </div>
+  `).join('');
+
+  content.innerHTML = `
+    <div class="card">
+      <div class="day-header">
+        <span class="tag" style="background:${day.tagBg};color:${day.tagColor}">${day.tag}</span>
+        <span class="day-title">${day.title}</span>
+      </div>
+      ${exercisesHTML}
+    </div>
+    <div class="rules-card">
+      <div class="rules-title">Regles d'or</div>
+      ${rulesHTML}
+    </div>
+    <div class="phase-note">
+      <strong>Recorda:</strong> En 8–12 setmanes, si els exercicis excèntrics de pantorrilla i el treball de glutis funcionen, hauràs de notar menys molèsties tibials. Quan tinguis la base sòlida, passem a Fase 2 amb pliomentria real.
+    </div>
+  `;
+}
+
+function setDay(id) {
+  activeDay = id;
+  renderTabs();
+  renderContent();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function saveWeight(exId) {
+  const inp = document.getElementById('inp-' + exId);
+  const btn = document.getElementById('btn-' + exId);
+  const val = inp.value.trim();
+  if (!val) return;
+  const weights = getWeights(exId);
+  weights.unshift({ value: val, date: new Date().toISOString() });
+  if (weights.length > 10) weights.pop(); // keep last 10
+  saveWeights(exId, weights);
+  inp.value = '';
+  btn.textContent = '✓';
+  btn.classList.add('saved');
+  showToast('Desat: ' + val);
+  // Re-render history only
+  const hist = document.getElementById('hist-' + exId);
+  if (hist) {
+    hist.innerHTML = weights.map((w, i) => `
+      <span class="weight-entry">
+        <span class="date">${formatDate(w.date)}</span>
+        <span>${w.value}</span>
+        <button class="del" onclick="deleteWeight('${exId}', ${i})" title="Eliminar">×</button>
+      </span>
+    `).join('');
+  }
+  setTimeout(() => { btn.textContent = 'Desa'; btn.classList.remove('saved'); }, 1500);
+}
+
+function deleteWeight(exId, index) {
+  const weights = getWeights(exId);
+  weights.splice(index, 1);
+  saveWeights(exId, weights);
+  const hist = document.getElementById('hist-' + exId);
+  if (hist) {
+    hist.innerHTML = weights.map((w, i) => `
+      <span class="weight-entry">
+        <span class="date">${formatDate(w.date)}</span>
+        <span>${w.value}</span>
+        <button class="del" onclick="deleteWeight('${exId}', ${i})" title="Eliminar">×</button>
+      </span>
+    `).join('');
+  }
+}
+
+// Enter key saves weight
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && e.target.classList.contains('weight-input')) {
+    const id = e.target.id.replace('inp-', '');
+    saveWeight(id);
+  }
+});
+
+// Init
+renderTabs();
+renderContent();
+</script>
+</body>
+</html>
