@@ -574,7 +574,7 @@ function planFor(p) { return (mode === 'minima' && p.minima) ? p.minima : p.comp
 const SUNDAY_MAP = [0, 1, 2, 3, 4, 6, 5];
 const SUNDAY_MAP_ESPEC = [4, 0, 1, 2, 3, 6, 5];
 function longSunday() { return lsGet('rh_longsun', '1') === '1'; }
-function longSundayFrom() { return lsGet('rh_longsun_from', '2026-12-14'); }
+function longSundayFrom() { return lsGet('rh_longsun_from', '2026-12-07'); }
 function sundayModeFor(p) { return longSunday() && p.id !== 'afin' && iso(mondayOf()) >= longSundayFrom(); }
 function sessionAt(p, idx) {
   const src = sundayModeFor(p) ? (p.id === 'espec' ? SUNDAY_MAP_ESPEC : SUNDAY_MAP)[idx] : idx;
