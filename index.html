@@ -271,6 +271,32 @@
   .wobar .wb-go { font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 6px 10px; white-space: nowrap; }
   body.wo-min { padding-bottom: 110px; }
 
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .quick button { border: none; background: var(--card); border-radius: 12px; padding: 10px 12px; text-align: left; cursor: pointer; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; font-family: inherit; }
+  .quick span { grid-row: span 2; font-size: 22px; }
+  .quick b { font-size: 13.5px; color: var(--dark); }
+  .quick small { font-size: 11px; color: var(--muted); }
+  .cday.tr::after { content: ""; position: absolute; top: 4px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: #3d8b3d; }
+  .hlegend { display: flex; gap: 14px; margin-top: 8px; font-size: 11px; color: #888; }
+  .hlegend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .hlegend .lf { background: #3d8b3d; } .hlegend .lp { box-shadow: inset 0 0 0 2px #3d8b3d; }
+  .hday { margin-top: 12px; background: var(--soft); border-radius: 12px; padding: 12px; }
+  .hsess { font-size: 14px; margin: 6px 0 4px; }
+  .hrow { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .hrow:first-of-type { border-top: none; }
+  .hck { color: #3d8b3d; font-weight: 700; }
+  .hrow .hn { flex: 1; }
+  .hrow .hv { font-family: 'DM Mono', monospace; font-size: 11.5px; color: #555; text-align: right; }
+  .hexlist { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .hex { border: none; background: var(--soft); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; font-family: inherit; }
+  .hex .hn { flex: 1; font-size: 13.5px; line-height: 1.35; }
+  .hex .hn span { font-family: 'DM Mono', monospace; font-size: 11px; color: #888; }
+  .hex .hd { font-family: 'DM Mono', monospace; font-size: 12px; color: #888; white-space: nowrap; }
+  .hex .hd.up { color: #2a6b2a; } .hex .hd.down { color: #b45309; }
+  .hex.open { border-radius: 10px 10px 0 0; }
+  .hexd { background: var(--soft); border-radius: 0 0 10px 10px; padding: 0 10px 10px; margin-top: -6px; }
+  .hchart { display: block; width: 100%; height: auto; background: #fff; border-radius: 8px; margin-bottom: 4px; }
+
   .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -703,6 +729,12 @@ function renderWeek() {
          <span class="nc">📅</span>
        </button>`
     : `<button class="nextev" onclick="openCalendar()"><span class="nt"><b>📅 Calendari d'objectius</b><br>Afegeix curses i sortides</span></button>`;
+  const tdays = trainingDays();
+  const wk = Object.keys(tdays).filter(d => d0(d) >= thisMonday).length;
+  notes += `<div class="quick">
+    <button onclick="openHistory()"><span>📊</span><b>Historial</b><small>${wk} ${wk === 1 ? 'dia' : 'dies'} aquesta setmana</small></button>
+    <button onclick="openCalendar()"><span>📅</span><b>Objectius</b><small>Calendari de curses</small></button>
+  </div>`;
   document.getElementById('notices').innerHTML = notes;
 }
 
@@ -841,7 +873,7 @@ function saveLog(id) {
   const inp = document.getElementById('inp-' + id);
   const val = inp.value.trim(); if (!val) return;
   const arr = getLog(id); arr.unshift({ value: val, date: new Date().toISOString() });
-  if (arr.length > 10) arr.pop();
+  if (arr.length > LOG_MAX) arr.pop();
   setLog(id, arr); toast('Desat: ' + val);
   openRows.add(id); renderSession();
 }
@@ -864,6 +896,7 @@ function calPick(dIso) { calSel = dIso; evArmed = false; renderCalendar(); }
 
 function renderCalendar() {
   const evs = getEvents();
+  const trainedSet = new Set(Object.keys(trainingDays()));
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
   const startPad = (new Date(y, m, 1).getDay() + 6) % 7;
   const nDays = new Date(y, m + 1, 0).getDate();
@@ -874,7 +907,7 @@ function renderCalendar() {
     const dt = d0(dIso);
     const ph = dt >= d0(PHASES[0].start) && dt <= d0(PHASES[PHASES.length-1].end) ? phaseForDate(dt) : null;
     const ev = evs.find(e => e.date === dIso);
-    const cls = ['cday', dIso === iso(today()) ? 'today' : '', dIso === calSel ? 'sel' : '', ev ? 'has' : ''].join(' ');
+    const cls = ['cday', dIso === iso(today()) ? 'today' : '', dIso === calSel ? 'sel' : '', ev ? 'has' : '', trainedSet.has(dIso) ? 'tr' : ''].join(' ');
     cells += `<button class="${cls}" onclick="calPick('${dIso}')" style="${ph ? `--ph:${ph.color}` : ''}${ev ? `;--ev:${PRIO[ev.prio].color}` : ''}">
       <span>${d}</span>${ph ? '<i class="phl"></i>' : ''}${ev ? '<b class="evd"></b>' : ''}</button>`;
   }
@@ -1061,7 +1094,7 @@ function woLastAdj(d) { setTimeout(saveWO, 0);
     const log = getLog(ex.id);
     const txt = woLogText(ex, WO.logged.doneSets);
     if (WO.logged.saved && log.length) { if (txt) log[0].value = txt; else log.shift(); }
-    else if (txt) { log.unshift({ value: txt, date: new Date().toISOString() }); if (log.length > 10) log.pop(); }
+    else if (txt) { log.unshift({ value: txt, date: new Date().toISOString() }); if (log.length > LOG_MAX) log.pop(); }
     WO.logged.saved = !!txt; setLog(ex.id, log);
   }
 }
@@ -1109,7 +1142,7 @@ function woFinishExercise(doneSets) {
   lsSet(`rh_done_${WO.date}_${ex.id}`, '1');
   const w = woLogText(ex, doneSets);
   WO.logged = { id: ex.id, doneSets, saved: !!(ex.log && w) };
-  if (ex.log && w) { const arr = getLog(ex.id); arr.unshift({ value: w, date: new Date().toISOString() }); if (arr.length > 10) arr.pop(); setLog(ex.id, arr); }
+  if (ex.log && w) { const arr = getLog(ex.id); arr.unshift({ value: w, date: new Date().toISOString() }); if (arr.length > LOG_MAX) arr.pop(); setLog(ex.id, arr); }
   WO.i++; WO.set = 1;
 }
 function woLogText(ex, doneSets) {
@@ -1326,6 +1359,178 @@ function backupHTML() {
           <p style="margin-top:10px;font-size:12px;color:#999">Desa el fitxer a Fitxers, Drive o envia-te'l per correu. Per recuperar-ho, «Restaura» i tria el fitxer.</p>`}
       </div>
     </details>`;
+}
+
+// ---------- Historial ----------
+const LOG_MAX = 120;
+let histMonth = null, histSel = null, histOpenEx = null;
+
+function sessionForDate(dIso) {
+  const d = d0(dIso), di = (d.getDay() + 6) % 7;
+  const mon = new Date(d.getTime() - di * DAY_MS);
+  const keep = weekOffset;
+  weekOffset = Math.round((mon - thisMonday) / DAY_MS / 7);
+  const s = effectiveSession(di);
+  weekOffset = keep;
+  return s;
+}
+function trainingDays() {
+  const map = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      const m = k && k.match(/^rh_done_(\d{4}-\d{2}-\d{2})_(.+)$/);
+      if (m) (map[m[1]] = map[m[1]] || []).push(m[2]);
+    }
+  } catch {}
+  return map;
+}
+function dayStatus(dIso, ids) {
+  const s = sessionForDate(dIso);
+  const total = allItems(s).length;
+  return { s, done: ids.length, total, full: total > 0 && ids.length >= total };
+}
+function exName(id) {
+  for (const k in EX) if (EX[k].id === id) return EX[k].name;
+  for (const p of PHASES) for (const plan of [p.completa, p.minima || []]) for (const d of plan) for (const b of d.blocks) for (const it of b.items) if (it.id === id) return it.name;
+  if (id.startsWith('evt-')) { const e = getEvents().find(x => 'evt-' + x.id === id); if (e) return e.name; }
+  return id;
+}
+function parseKg(v) {
+  const m = String(v).match(/(\d+(?:[.,]\d+)?)\s*kg/i);
+  return m ? parseFloat(m[1].replace(',', '.')) : null;
+}
+function loggedExercises() {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('w_')) { const id = k.slice(2), log = getLog(id); if (log.length) out.push({ id, log }); }
+    }
+  } catch {}
+  return out.sort((a, b) => a.log[0].date < b.log[0].date ? 1 : -1);
+}
+
+function openHistory() {
+  histMonth = new Date(today().getFullYear(), today().getMonth(), 1);
+  histSel = null; histOpenEx = null;
+  sheetId = '__hist';
+  renderHistory();
+  document.getElementById('sheet').classList.add('show', 'tall');
+  document.getElementById('sheetBg').classList.add('show');
+}
+function histShift(n) { histMonth = new Date(histMonth.getFullYear(), histMonth.getMonth() + n, 1); histSel = null; renderHistory(); }
+function histPick(d) { histSel = histSel === d ? null : d; renderHistory(); }
+function histEx(id) { histOpenEx = histOpenEx === id ? null : id; renderHistory(); }
+
+function miniChart(points, color) {
+  if (points.length < 2) return '';
+  const W = 320, H = 120, L = 32, R = 10, Tp = 10, B = 20;
+  const xs = points.map(p => p.t), ys = points.map(p => p.v);
+  let lo = Math.min(...ys), hi = Math.max(...ys); const pad = Math.max(1, (hi - lo) * 0.15); lo -= pad; hi += pad;
+  const x0 = xs[0], x1 = Math.max(xs[xs.length - 1], x0 + DAY_MS);
+  const X = t => L + (t - x0) / (x1 - x0) * (W - L - R), Y = v => Tp + (hi - v) / (hi - lo) * (H - Tp - B);
+  const d = points.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join(' ');
+  const f = t => new Date(t).toLocaleDateString('ca-ES', { day: 'numeric', month: 'short' });
+  return `<svg viewBox="0 0 ${W} ${H}" class="hchart">
+    ${[hi - pad, lo + pad].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e5df"/><text x="${L - 5}" y="${Y(v) + 3.5}" text-anchor="end" font-family="DM Mono, monospace" font-size="10" fill="#999">${kg(v).replace(',0', '')}</text>`).join('')}
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${points.map(p => `<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="3" fill="${color}"/>`).join('')}
+    <text x="${L}" y="${H - 5}" font-family="DM Mono, monospace" font-size="10" fill="#999">${f(x0)}</text>
+    <text x="${W - R}" y="${H - 5}" text-anchor="end" font-family="DM Mono, monospace" font-size="10" fill="#999">${f(xs[xs.length - 1])}</text>
+  </svg>`;
+}
+
+function renderHistory() {
+  const days = trainingDays();
+  const dates = Object.keys(days).sort();
+  // Estadístiques
+  const mon = thisMonday, monthStart = new Date(today().getFullYear(), today().getMonth(), 1);
+  const weekCount = dates.filter(d => d0(d) >= mon).length;
+  const monthCount = dates.filter(d => d0(d) >= monthStart).length;
+  let streak = 0;
+  for (let w = 0; w < 200; w++) {
+    const a = new Date(mon.getTime() - w * 7 * DAY_MS), b = new Date(a.getTime() + 7 * DAY_MS);
+    const n = dates.filter(d => d0(d) >= a && d0(d) < b).length;
+    if (n > 0) streak++; else if (w > 0) break;
+  }
+
+  // Calendari del mes
+  const y = histMonth.getFullYear(), m = histMonth.getMonth();
+  const pad = (new Date(y, m, 1).getDay() + 6) % 7, nd = new Date(y, m + 1, 0).getDate();
+  let cells = '';
+  for (let i = 0; i < pad; i++) cells += '<div></div>';
+  for (let d = 1; d <= nd; d++) {
+    const dIso = iso(new Date(y, m, d));
+    const ids = days[dIso];
+    let style = '', cls = 'cday';
+    if (ids) {
+      const st = dayStatus(dIso, ids);
+      const col = st.s ? (st.s.color || T[st.s.type].color) : '#3d8b3d';
+      if (st.full) { style = `background:${col};color:#fff;font-weight:700`; }
+      else { style = `box-shadow: inset 0 0 0 2.5px ${col};font-weight:700`; }
+      cls += ' trained';
+    }
+    if (dIso === iso(today())) cls += ' today';
+    if (dIso === histSel) cls += ' sel';
+    cells += `<button class="${cls}" style="${style}" onclick="histPick('${dIso}')"><span>${d}</span></button>`;
+  }
+
+  // Detall del dia seleccionat
+  let detail = '';
+  if (histSel) {
+    const ids = days[histSel] || [];
+    const st = dayStatus(histSel, ids);
+    const entries = ids.map(id => {
+      const log = getLog(id).filter(w => iso(new Date(w.date)) === histSel);
+      return `<div class="hrow"><span class="hck">✓</span><span class="hn">${exName(id)}</span><span class="hv">${log.map(w => w.value).join(' / ')}</span></div>`;
+    }).join('');
+    detail = `
+      <div class="hday">
+        <div class="evtitle">${d0(histSel).toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+        ${st.s ? `<div class="hsess">${T[st.s.type].icon} ${st.s.title} · <b>${st.done}/${st.total}</b></div>` : ''}
+        ${entries || '<div class="whint">Aquest dia no hi ha res marcat com a fet.</div>'}
+        ${ids.length || st.s ? `<button class="linkbtn" onclick="closeSheet(); goToDate('${histSel}')">Obre aquest dia al pla ›</button>` : ''}
+      </div>`;
+  }
+
+  // Evolució per exercici
+  const exs = loggedExercises();
+  const exList = exs.map(({ id, log }) => {
+    const chrono = log.slice().reverse();
+    const pts = chrono.map(w => ({ t: new Date(w.date).getTime(), v: parseKg(w.value) })).filter(p => p.v !== null);
+    const first = pts[0], last = pts[pts.length - 1];
+    const delta = pts.length > 1 ? last.v - first.v : null;
+    const open = histOpenEx === id;
+    return `
+      <button class="hex${open ? ' open' : ''}" onclick="histEx('${id}')">
+        <span class="hn"><b>${exName(id)}</b><br><span>${log[0].value} · ${fmtShort(iso(new Date(log[0].date)))}</span></span>
+        ${delta !== null ? `<span class="hd ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}">${delta > 0 ? '+' : ''}${kg(delta).replace(',0', '')} kg</span>` : `<span class="hd">${log.length}×</span>`}
+      </button>
+      ${open ? `<div class="hexd">
+        ${miniChart(pts, '#141414')}
+        <div class="wlist">${log.slice(0, 20).map(w => `<span><i>${fmtShort(iso(new Date(w.date)))}</i>${w.value}</span>`).join('')}</div>
+      </div>` : ''}`;
+  }).join('');
+
+  document.getElementById('sheet').innerHTML = `
+    <h3>📊 Historial</h3>
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><div class="v">${weekCount}</div><div class="k">dies aquesta setmana</div></div>
+      <div class="stat"><div class="v">${monthCount}</div><div class="k">dies aquest mes</div></div>
+      <div class="stat"><div class="v">${streak}</div><div class="k">setmanes seguides</div></div>
+    </div>
+    <div class="calhead">
+      <button onclick="histShift(-1)">‹</button>
+      <span>${MONTHS[m]} ${y}</span>
+      <button onclick="histShift(1)">›</button>
+    </div>
+    <div class="calgrid">${DAY_SHORT.map(d => `<div class="cdow">${d}</div>`).join('')}${cells}</div>
+    <div class="hlegend"><span><i class="lf"></i>Sessió completa</span><span><i class="lp"></i>A mitges</span></div>
+    ${detail}
+    <div class="evtitle" style="margin-top:18px">Evolució per exercici</div>
+    <div class="hexlist">${exList || '<div class="whint">Quan apuntis pesos o registres, aquí veuràs com evolucionen.</div>'}</div>
+    <div class="btns"><button class="b-main" onclick="closeSheet()">Fet</button></div>`;
 }
 
 // ---------- Comptadors ----------
