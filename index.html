@@ -426,6 +426,88 @@
   .zone .z { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--dark); }
   .zone .p { font-family: 'DM Mono', monospace; font-size: 10px; color: #999; white-space: nowrap; }
 
+  .counters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 12px 16px 0;
+  }
+  .counter {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 12px 12px 10px;
+    border-top: 3px solid var(--gym-accent);
+  }
+  .counter-top {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: #999;
+    text-transform: uppercase;
+  }
+  .counter-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 34px;
+    line-height: 1.05;
+    color: var(--dark);
+    margin-top: 4px;
+  }
+  .counter-num small {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: #aaa;
+    margin-left: 4px;
+  }
+  .counter-meta {
+    font-size: 11px;
+    color: #888;
+    line-height: 1.45;
+    margin-top: 2px;
+  }
+  .counter-meta b { color: var(--gym-text); font-weight: 500; }
+  .counter-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    align-items: center;
+  }
+  .counter-date {
+    flex: 1;
+    min-width: 0;
+    background: #f7f6f2;
+    border: 1px solid #e4e3de;
+    border-radius: 6px;
+    padding: 4px 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: #666;
+  }
+  .counter-reset {
+    background: #eeede8;
+    color: #666;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .counter-reset.armed { background: #e55; color: #fff; }
+  .counter-start {
+    width: 100%;
+    background: var(--dark);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 7px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
   .toast {
     position: fixed;
     bottom: 24px;
@@ -454,6 +536,8 @@
   <div class="sub">Força · Running · Muntanya</div>
   <div class="countdown" id="countdown"></div>
 </header>
+
+<div class="counters" id="counters"></div>
 
 <div class="sticky-nav">
   <div class="phase-tabs" id="phases"></div>
@@ -833,7 +917,70 @@ function renderContent() {
     </div>`;
 }
 
-function renderAll() { renderHeader(); renderPhases(); renderModes(); renderTabs(); renderContent(); }
+// ---------- Comptadors (sense fumar / sense beure) ----------
+const COUNTERS = [
+  { id:"fumar", label:"Sense fumar", icon:"🚭" },
+  { id:"beure", label:"Sense beure", icon:"🥤" },
+];
+const MILESTONES = [1, 3, 7, 14, 21, 30, 60, 90, 120, 180, 270, 365, 500, 730, 1000];
+
+function isoToday() { const t = today(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; }
+function counterDays(startIso) { return Math.max(0, Math.round((today() - d0(startIso)) / DAY_MS)); }
+function bestOf(id) { return parseInt(lsGet('rh_cbest_' + id, '0'), 10) || 0; }
+
+function renderCounters() {
+  document.getElementById('counters').innerHTML = COUNTERS.map(c => {
+    const start = lsGet('rh_c_' + c.id, null);
+    if (!start) return `
+      <div class="counter">
+        <div class="counter-top">${c.icon} ${c.label}</div>
+        <div class="counter-meta" style="margin-top:8px">Encara no has començat el comptador.</div>
+        <button class="counter-start" onclick="startCounter('${c.id}')">Comença avui</button>
+        <div class="counter-actions"><input class="counter-date" type="date" max="${isoToday()}" onchange="setCounterDate('${c.id}', this.value)" aria-label="Data d'inici"></div>
+      </div>`;
+    const days = counterDays(start);
+    const best = Math.max(bestOf(c.id), days);
+    const next = MILESTONES.find(m => m > days);
+    const nextTxt = next ? `Propera fita: <b>${next} dies</b> (falten ${next - days})` : `<b>Més de ${MILESTONES[MILESTONES.length-1]} dies!</b>`;
+    return `
+      <div class="counter">
+        <div class="counter-top">${c.icon} ${c.label}</div>
+        <div class="counter-num">${days}<small>${days === 1 ? 'dia' : 'dies'}</small></div>
+        <div class="counter-meta">${nextTxt}${best > days ? `<br>Millor ratxa: ${best} dies` : ''}</div>
+        <div class="counter-actions">
+          <input class="counter-date" type="date" value="${start}" max="${isoToday()}" onchange="setCounterDate('${c.id}', this.value)" aria-label="Data d'inici">
+          <button class="counter-reset" id="reset-${c.id}" onclick="resetCounter('${c.id}')">Reinicia</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function startCounter(id) { lsSet('rh_c_' + id, isoToday()); renderCounters(); showToast('Comptador iniciat. Som-hi!'); }
+function setCounterDate(id, val) {
+  if (!val) return;
+  if (d0(val) > today()) val = isoToday();
+  lsSet('rh_c_' + id, val);
+  renderCounters();
+}
+const armed = {};
+function resetCounter(id) {
+  const btn = document.getElementById('reset-' + id);
+  if (!armed[id]) {
+    armed[id] = true;
+    btn.textContent = 'Segur?';
+    btn.classList.add('armed');
+    setTimeout(() => { armed[id] = false; const b = document.getElementById('reset-' + id); if (b) { b.textContent = 'Reinicia'; b.classList.remove('armed'); } }, 3000);
+    return;
+  }
+  armed[id] = false;
+  const start = lsGet('rh_c_' + id, null);
+  if (start) lsSet('rh_cbest_' + id, String(Math.max(bestOf(id), counterDays(start))));
+  lsSet('rh_c_' + id, isoToday());
+  renderCounters();
+  showToast('Reiniciat. Comença de nou avui.');
+}
+
+function renderAll() { renderHeader(); renderCounters(); renderPhases(); renderModes(); renderTabs(); renderContent(); }
 
 function setPhase(id) { activePhase = id; lsSet('rh_phase', id); activeDay = null; renderAll(); }
 function setMode(m) { mode = m; lsSet('rh_mode', m); activeDay = null; renderAll(); }
