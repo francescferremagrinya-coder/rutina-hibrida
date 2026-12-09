@@ -2,7 +2,8 @@
 <html lang="ca">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#141414">
 <title>Pla Híbrid — Matxicots 60K</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -10,543 +11,172 @@
     --bg: #f4f3ef;
     --card: #ffffff;
     --dark: #141414;
-    --muted: #888;
-    --border: #e8e7e2;
-    --gym-bg: #eef6ee;
-    --gym-text: #2a6b2a;
-    --gym-accent: #3d8b3d;
-    --run-bg: #e8f0fb;
-    --run-text: #1a4fa0;
-    --run-accent: #2563eb;
-    --mnt-bg: #fef3e2;
-    --mnt-text: #b45309;
-    --mnt-accent: #d97706;
-    --rest-bg: #f0efea;
-    --rest-text: #777;
-    --priority: #f59e0b;
-    --radius: 10px;
-    --shadow: 0 1px 6px rgba(0,0,0,0.07);
+    --line: #ecebe6;
+    --soft: #f7f6f2;
+    --muted: #8a8a85;
+    --gym: #3d8b3d;   --gym-bg: #eaf4ea;
+    --run: #2563eb;   --run-bg: #e8f0fb;
+    --mnt: #d97706;   --mnt-bg: #fdf1df;
+    --rest: #9a9a94;  --rest-bg: #efeee9;
+    --radius: 14px;
   }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); font-family: 'DM Sans', sans-serif; color: var(--dark); padding-bottom: 60px; }
+  button { font-family: inherit; }
+  .mono { font-family: 'DM Mono', monospace; }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* ---------- Capçalera ---------- */
+  header { background: var(--dark); color: #fff; padding: 20px 18px 18px; border-radius: 0 0 22px 22px; }
+  .race { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+  .race-name { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 2px; color: #888; text-transform: uppercase; }
+  .race-days { font-family: 'DM Serif Display', serif; font-size: 44px; line-height: 1; margin-top: 4px; }
+  .race-days small { font-family: 'DM Mono', monospace; font-size: 12px; color: #888; margin-left: 6px; }
+  .pills { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .pill { background: #262626; color: #eee; border: none; border-radius: 20px; padding: 6px 11px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .pill b { font-weight: 700; color: #fff; }
+  .pill.empty { color: #888; }
 
-  body {
-    background: var(--bg);
-    font-family: 'DM Sans', sans-serif;
-    min-height: 100vh;
-    padding-bottom: 80px;
-  }
+  .timeline { margin-top: 18px; }
+  .bar { display: flex; gap: 3px; height: 8px; position: relative; }
+  .seg { border-radius: 4px; opacity: 0.35; cursor: pointer; }
+  .seg.cur { opacity: 1; }
+  .seg.view { outline: 2px solid #fff; outline-offset: 2px; }
+  .marker { position: absolute; top: -4px; width: 4px; height: 16px; background: #fff; border-radius: 2px; transform: translateX(-2px); }
+  .seg-labels { display: flex; gap: 3px; margin-top: 7px; }
+  .seg-label { font-family: 'DM Mono', monospace; font-size: 9.5px; color: #777; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seg-label.cur { color: #fff; }
 
-  header {
-    background: var(--dark);
-    color: #fff;
-    padding: 22px 20px 18px;
-  }
+  /* ---------- Setmana ---------- */
+  .wrap { padding: 0 14px; }
+  .week-head { display: flex; justify-content: space-between; align-items: center; margin: 18px 2px 10px; }
+  .week-title { font-size: 13px; font-weight: 700; }
+  .week-title span { font-weight: 400; color: var(--muted); }
+  .switch { display: flex; background: #e6e5df; border-radius: 20px; padding: 3px; }
+  .switch button { border: none; background: none; padding: 5px 11px; border-radius: 16px; font-size: 11.5px; color: #777; cursor: pointer; }
+  .switch button.on { background: #fff; color: var(--dark); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
 
-  header .eyebrow {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 2.5px;
-    color: #777;
-    text-transform: uppercase;
-    margin-bottom: 6px;
-  }
+  .strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .dayb { border: none; background: var(--card); border-radius: 12px; padding: 8px 0 7px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; position: relative; }
+  .dayb .ic { font-size: 18px; line-height: 1.2; }
+  .dayb .dl { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); }
+  .dayb .dot { width: 5px; height: 5px; border-radius: 50%; }
+  .dayb.free .ic { opacity: 0.25; filter: grayscale(1); }
+  .dayb.today { box-shadow: inset 0 0 0 2px var(--dark); }
+  .dayb.sel { background: var(--dark); }
+  .dayb.sel .dl { color: #aaa; }
+  .dayb .tick { position: absolute; top: 3px; right: 5px; font-size: 9px; color: var(--gym); font-weight: 700; }
 
-  header h1 {
-    font-family: 'DM Serif Display', serif;
-    font-size: 24px;
-    font-weight: 400;
-    line-height: 1.1;
-  }
+  .deload { margin-top: 10px; background: var(--run-bg); color: #1a4fa0; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; }
+  .viewing { margin-top: 10px; background: #fff7e8; color: #92400e; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .viewing button { border: none; background: #92400e; color: #fff; border-radius: 14px; padding: 4px 10px; font-size: 11px; cursor: pointer; white-space: nowrap; }
 
-  header .sub {
-    font-size: 12px;
-    color: #888;
-    margin-top: 4px;
-    font-family: 'DM Mono', monospace;
-  }
+  /* ---------- Sessió ---------- */
+  .hero { margin-top: 14px; border-radius: var(--radius); padding: 18px; color: #fff; position: relative; overflow: hidden; }
+  .hero .when { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.8; }
+  .hero h2 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 26px; line-height: 1.1; margin-top: 6px; padding-right: 60px; }
+  .hero .big-ic { position: absolute; right: 14px; top: 12px; font-size: 44px; opacity: 0.9; }
+  .hero .hint { font-size: 13px; opacity: 0.9; margin-top: 8px; line-height: 1.45; }
+  .progress { margin-top: 14px; display: flex; align-items: center; gap: 10px; }
+  .progress .track { flex: 1; height: 6px; background: rgba(255,255,255,0.28); border-radius: 3px; overflow: hidden; }
+  .progress .fill { height: 100%; background: #fff; border-radius: 3px; transition: width 0.25s; }
+  .progress .txt { font-family: 'DM Mono', monospace; font-size: 11px; }
 
-  .countdown {
-    display: flex;
-    gap: 18px;
-    margin-top: 14px;
-  }
-  .countdown .num {
-    font-family: 'DM Serif Display', serif;
-    font-size: 26px;
-    line-height: 1;
-  }
-  .countdown .lbl {
-    font-family: 'DM Mono', monospace;
-    font-size: 9px;
-    letter-spacing: 1.5px;
-    color: #777;
-    text-transform: uppercase;
-    margin-top: 3px;
-  }
+  .list { margin-top: 12px; background: var(--card); border-radius: var(--radius); overflow: hidden; }
+  .blabel { font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: 1.5px; color: #aaa; text-transform: uppercase; padding: 14px 16px 6px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 12px; border-top: 1px solid var(--line); cursor: pointer; }
+  .blabel + .row { border-top: none; }
+  .check { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #d6d5cf; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; color: transparent; background: none; cursor: pointer; transition: all 0.15s; }
+  .check.on { color: #fff; }
+  .row-main { flex: 1; min-width: 0; }
+  .row-name { font-size: 14.5px; font-weight: 700; line-height: 1.25; }
+  .row.done .row-name { color: #aaa; text-decoration: line-through; }
+  .row-spec { font-family: 'DM Mono', monospace; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .star { color: #f59e0b; font-size: 11px; margin-left: 3px; }
+  .chev { color: #ccc; font-size: 14px; transition: transform 0.15s; }
+  .row.open .chev { transform: rotate(90deg); }
 
-  .sticky-nav {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: var(--bg);
-    padding-bottom: 2px;
-  }
+  .detail { display: none; padding: 0 16px 14px 52px; }
+  .row.open + .detail { display: block; }
+  .detail p { font-size: 13px; color: #666; line-height: 1.5; }
+  .log { display: flex; gap: 6px; margin-top: 10px; }
+  .log input { flex: 1; min-width: 0; background: var(--soft); border: 1px solid #e4e3de; border-radius: 8px; padding: 8px 10px; font-family: 'DM Mono', monospace; font-size: 12px; outline: none; }
+  .log button { background: var(--dark); color: #fff; border: none; border-radius: 8px; padding: 0 14px; font-size: 12px; cursor: pointer; }
+  .hist { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .hist span { font-family: 'DM Mono', monospace; font-size: 10.5px; background: #f2f1ec; border-radius: 5px; padding: 3px 7px; color: #555; display: inline-flex; gap: 5px; align-items: center; }
+  .hist i { font-style: normal; color: #bbb; }
+  .hist button { background: none; border: none; color: #ccc; cursor: pointer; font-size: 12px; }
 
-  .phase-tabs, .day-tabs {
-    display: flex;
-    gap: 6px;
-    padding: 12px 16px 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .phase-tabs::-webkit-scrollbar, .day-tabs::-webkit-scrollbar { display: none; }
+  .rest-card { margin-top: 12px; background: var(--card); border-radius: var(--radius); padding: 18px; font-size: 13.5px; color: #666; line-height: 1.5; }
 
-  .phase-tab {
-    flex-shrink: 0;
-    padding: 7px 12px;
-    border-radius: 6px;
-    border: 1px solid #dddcd6;
-    background: transparent;
-    cursor: pointer;
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    color: #666;
-    letter-spacing: 0.3px;
-  }
-  .phase-tab.active { background: var(--mnt-accent); border-color: var(--mnt-accent); color: #fff; }
-  .phase-tab .now { font-size: 9px; margin-left: 4px; opacity: 0.8; }
-
-  .mode-row {
-    display: flex;
-    gap: 6px;
-    padding: 10px 16px 0;
-  }
-  .mode-btn {
-    flex: 1;
-    padding: 7px 10px;
-    border-radius: 6px;
-    border: none;
-    cursor: pointer;
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    background: #e4e3de;
-    color: #666;
-  }
-  .mode-btn.active { background: var(--dark); color: #fff; }
-
-  .day-tab {
-    flex-shrink: 0;
-    padding: 7px 14px;
-    border-radius: 6px;
-    border: none;
-    cursor: pointer;
-    font-family: 'DM Mono', monospace;
-    font-size: 12px;
-    font-weight: 500;
-    background: #e4e3de;
-    color: #666;
-    transition: background 0.15s, color 0.15s;
-    letter-spacing: 0.5px;
-  }
-  .day-tab.active { background: var(--dark); color: #fff; }
-
-  .content { padding: 14px 16px 0; }
-
-  .summary {
-    background: var(--card);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 14px 16px;
-    margin-bottom: 12px;
-  }
-  .summary-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-  .summary-name { font-family: 'DM Serif Display', serif; font-size: 19px; }
-  .summary-dates { font-family: 'DM Mono', monospace; font-size: 10px; color: #999; white-space: nowrap; }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-  .stat {
-    background: #f7f6f2;
-    border-radius: 6px;
-    padding: 8px 9px;
-  }
+  /* ---------- Plegables ---------- */
+  details { margin-top: 10px; background: var(--card); border-radius: var(--radius); overflow: hidden; }
+  details:first-of-type { margin-top: 22px; }
+  summary { list-style: none; padding: 15px 16px; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-weight: 400; color: #aaa; font-size: 18px; }
+  details[open] summary::after { content: "–"; }
+  .dbody { padding: 0 16px 16px; font-size: 13px; color: #555; line-height: 1.55; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .stat { background: var(--soft); border-radius: 8px; padding: 9px; }
   .stat .v { font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; color: var(--dark); }
-  .stat .k { font-family: 'DM Mono', monospace; font-size: 9px; color: #aaa; letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
-  .focus { font-size: 12px; color: #777; margin-top: 10px; line-height: 1.5; }
-
-  .banner {
-    border-radius: var(--radius);
-    padding: 11px 14px;
-    font-size: 12.5px;
-    line-height: 1.5;
-    margin-bottom: 12px;
-  }
-  .banner.deload { background: #e8f0fb; color: #1a4fa0; border-left: 3px solid var(--run-accent); }
-  .banner.week { background: #fff; color: #555; border-left: 3px solid #ccc; }
-
-  .day-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 16px 18px 13px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .tag {
-    font-family: 'DM Mono', monospace;
-    font-size: 9px;
-    font-weight: 500;
-    letter-spacing: 1.5px;
-    padding: 3px 7px;
-    border-radius: 4px;
-    flex-shrink: 0;
-  }
-
-  .day-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--dark);
-    line-height: 1.3;
-  }
-
-  .card {
-    background: var(--card);
-    border-radius: var(--radius);
-    overflow: hidden;
-    box-shadow: var(--shadow);
-  }
-
-  .block-label {
-    font-family: 'DM Mono', monospace;
-    font-size: 9px;
-    letter-spacing: 2px;
-    color: #aaa;
-    text-transform: uppercase;
-    padding: 12px 18px 4px;
-    background: #fbfaf7;
-    border-bottom: 1px solid #f2f1ec;
-  }
-
-  .exercise {
-    padding: 13px 18px;
-    border-bottom: 1px solid #f2f1ec;
-    position: relative;
-  }
-  .exercise:last-child { border-bottom: none; }
-  .exercise.priority { border-left: 3px solid var(--priority); }
-  .exercise:not(.priority) { border-left: 3px solid transparent; }
-
-  .ex-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 8px;
-    margin-bottom: 4px;
-  }
-
-  .ex-name {
-    font-weight: 700;
-    font-size: 14px;
-    color: var(--dark);
-    flex: 1;
-    line-height: 1.3;
-  }
-
-  .badges {
-    display: flex;
-    gap: 4px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    flex-shrink: 0;
-    max-width: 55%;
-  }
-
-  .badge {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    padding: 2px 7px;
-    border-radius: 4px;
-    white-space: nowrap;
-  }
-
-  .badge-sets { background: #eeede8; color: #666; }
-  .badge-reps { font-weight: 500; }
-  .badge-rest { background: #eeede8; color: #999; }
-
-  .ex-note {
-    font-size: 12px;
-    color: #888;
-    line-height: 1.5;
-    margin-bottom: 8px;
-  }
-
-  .weight-section {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 6px;
-  }
-
-  .weight-label {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    color: #aaa;
-    letter-spacing: 1px;
-    white-space: nowrap;
-  }
-
-  .weight-input {
-    flex: 1;
-    min-width: 0;
-    background: #f7f6f2;
-    border: 1px solid #e4e3de;
-    border-radius: 6px;
-    padding: 5px 10px;
-    font-family: 'DM Mono', monospace;
-    font-size: 12px;
-    color: var(--dark);
-    outline: none;
-    transition: border 0.15s;
-  }
-  .weight-input:focus { border-color: #aaa; }
-  .weight-input::placeholder { color: #ccc; }
-
-  .weight-save {
-    background: var(--dark);
-    color: #fff;
-    border: none;
-    border-radius: 6px;
-    padding: 5px 12px;
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    cursor: pointer;
-    letter-spacing: 0.5px;
-    transition: opacity 0.15s;
-    white-space: nowrap;
-  }
-  .weight-save:hover { opacity: 0.8; }
-  .weight-save.saved { background: var(--gym-accent); }
-
-  .weight-history {
-    margin-top: 6px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
-  .weight-entry {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    background: #f2f1ec;
-    border-radius: 4px;
-    padding: 2px 7px;
-    color: #666;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .weight-entry .date { color: #bbb; }
-  .weight-entry .del {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #ccc;
-    font-size: 11px;
-    padding: 0;
-    line-height: 1;
-  }
-  .weight-entry .del:hover { color: #e55; }
-
-  .rules-card {
-    background: var(--dark);
-    border-radius: var(--radius);
-    padding: 18px 18px;
-    margin-top: 14px;
-  }
-
-  .rules-title {
-    font-family: 'DM Mono', monospace;
-    font-size: 9px;
-    letter-spacing: 2px;
-    color: #666;
-    text-transform: uppercase;
-    margin-bottom: 12px;
-  }
-
-  .rule {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 9px;
-    align-items: flex-start;
-  }
-  .rule:last-child { margin-bottom: 0; }
-  .rule-icon { font-size: 14px; line-height: 1.2; flex-shrink: 0; }
-  .rule-text { font-size: 12.5px; color: #bbb; line-height: 1.55; }
-
-  .phase-note {
-    background: #fffbeb;
-    border-radius: var(--radius);
-    padding: 14px 16px;
-    font-size: 12px;
-    color: #78350f;
-    line-height: 1.6;
-    border-left: 3px solid var(--mnt-accent);
-    margin-top: 14px;
-  }
-  .phase-note strong { color: #92400e; }
-
-  .zones {
-    background: var(--card);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    margin-top: 14px;
-    overflow: hidden;
-  }
-  .zone {
-    display: grid;
-    grid-template-columns: 34px 1fr auto;
-    gap: 10px;
-    padding: 9px 14px;
-    border-bottom: 1px solid #f2f1ec;
-    font-size: 12px;
-    color: #555;
-    align-items: center;
-  }
-  .zone:last-child { border-bottom: none; }
+  .stat .k { font-size: 10px; color: #aaa; margin-top: 2px; }
+  .zone { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); align-items: center; }
+  .zone:first-child { border-top: none; }
   .zone .z { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--dark); }
-  .zone .p { font-family: 'DM Mono', monospace; font-size: 10px; color: #999; white-space: nowrap; }
+  .zone .p { font-family: 'DM Mono', monospace; font-size: 10.5px; color: #999; }
+  .rule { display: flex; gap: 10px; padding: 6px 0; }
 
-  .counters {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    padding: 12px 16px 0;
-  }
-  .counter {
-    background: var(--card);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 12px 12px 10px;
-    border-top: 3px solid var(--gym-accent);
-  }
-  .counter-top {
-    font-family: 'DM Mono', monospace;
-    font-size: 9px;
-    letter-spacing: 1.5px;
-    color: #999;
-    text-transform: uppercase;
-  }
-  .counter-num {
-    font-family: 'DM Serif Display', serif;
-    font-size: 34px;
-    line-height: 1.05;
-    color: var(--dark);
-    margin-top: 4px;
-  }
-  .counter-num small {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    color: #aaa;
-    margin-left: 4px;
-  }
-  .counter-meta {
-    font-size: 11px;
-    color: #888;
-    line-height: 1.45;
-    margin-top: 2px;
-  }
-  .counter-meta b { color: var(--gym-text); font-weight: 500; }
-  .counter-actions {
-    display: flex;
-    gap: 6px;
-    margin-top: 8px;
-    align-items: center;
-  }
-  .counter-date {
-    flex: 1;
-    min-width: 0;
-    background: #f7f6f2;
-    border: 1px solid #e4e3de;
-    border-radius: 6px;
-    padding: 4px 6px;
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    color: #666;
-  }
-  .counter-reset {
-    background: #eeede8;
-    color: #666;
-    border: none;
-    border-radius: 6px;
-    padding: 5px 8px;
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .counter-reset.armed { background: #e55; color: #fff; }
-  .counter-start {
-    width: 100%;
-    background: var(--dark);
-    color: #fff;
-    border: none;
-    border-radius: 6px;
-    padding: 7px;
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    cursor: pointer;
-    margin-top: 8px;
-  }
+  /* ---------- Full inferior (comptadors) ---------- */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.35); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 200; }
+  .sheet-bg.show { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 20px 20px 0 0; padding: 22px 20px calc(24px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform 0.25s; z-index: 201; }
+  .sheet.show { transform: translateY(0); }
+  .sheet h3 { font-size: 16px; }
+  .sheet .num { font-family: 'DM Serif Display', serif; font-size: 52px; line-height: 1; margin-top: 10px; }
+  .sheet .num small { font-family: 'DM Mono', monospace; font-size: 13px; color: #999; margin-left: 6px; }
+  .sheet .meta { font-size: 13px; color: #777; margin-top: 6px; line-height: 1.5; }
+  .sheet .meta b { color: var(--gym); }
+  .sheet label { display: block; font-size: 12px; color: #999; margin-top: 18px; margin-bottom: 6px; }
+  .sheet input[type=date] { width: 100%; padding: 11px 12px; border: 1px solid #e4e3de; border-radius: 10px; font-size: 15px; background: var(--soft); }
+  .sheet .btns { display: flex; gap: 8px; margin-top: 16px; }
+  .sheet .btns button { flex: 1; border: none; border-radius: 12px; padding: 13px; font-size: 14px; cursor: pointer; }
+  .b-main { background: var(--dark); color: #fff; }
+  .b-sec { background: #efeee9; color: #555; }
+  .b-sec.armed { background: #e55; color: #fff; }
 
-  .toast {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    transform: translateX(-50%) translateY(20px);
-    background: var(--dark);
-    color: #fff;
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    padding: 8px 18px;
-    border-radius: 20px;
-    opacity: 0;
-    transition: opacity 0.2s, transform 0.2s;
-    pointer-events: none;
-    white-space: nowrap;
-    z-index: 999;
-  }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 300; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="eyebrow" id="eyebrow">Rialp Matxicots · Trail 60K · 5.000 m+</div>
-  <h1>Pla Híbrid</h1>
-  <div class="sub">Força · Running · Muntanya</div>
-  <div class="countdown" id="countdown"></div>
+  <div class="race">
+    <div>
+      <div class="race-name">Rialp Matxicots · Trail 60K</div>
+      <div class="race-days" id="raceDays"></div>
+    </div>
+    <div class="pills" id="pills"></div>
+  </div>
+  <div class="timeline">
+    <div class="bar" id="bar"></div>
+    <div class="seg-labels" id="segLabels"></div>
+  </div>
 </header>
 
-<div class="counters" id="counters"></div>
-
-<div class="sticky-nav">
-  <div class="phase-tabs" id="phases"></div>
-  <div class="mode-row" id="modes"></div>
-  <div class="day-tabs" id="tabs"></div>
+<div class="wrap">
+  <div class="week-head">
+    <div class="week-title" id="weekTitle"></div>
+    <div class="switch" id="switch"></div>
+  </div>
+  <div class="strip" id="strip"></div>
+  <div id="notices"></div>
+  <div id="session"></div>
+  <div id="info"></div>
 </div>
 
-<div class="content" id="content"></div>
-
+<div class="sheet-bg" id="sheetBg" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -554,169 +184,160 @@ const RACE_DATE = '2027-09-18';
 
 // ---------- Tipus de sessió ----------
 const T = {
-  GYM:  { tag:"FORÇA",    bg:"var(--gym-bg)",  color:"var(--gym-text)" },
-  RUN:  { tag:"RUNNING",  bg:"var(--run-bg)",  color:"var(--run-text)" },
-  MNT:  { tag:"MUNTANYA", bg:"var(--mnt-bg)",  color:"var(--mnt-text)" },
-  MIX:  { tag:"FORÇA + Z2", bg:"var(--gym-bg)", color:"var(--gym-text)" },
-  REST: { tag:"DESCANS",  bg:"var(--rest-bg)", color:"var(--rest-text)" },
+  GYM:  { name:"Força",        icon:"🏋️", color:"var(--gym)", bg:"var(--gym-bg)" },
+  MIX:  { name:"Força + cardio", icon:"🏋️", color:"var(--gym)", bg:"var(--gym-bg)" },
+  RUN:  { name:"Running",      icon:"🏃", color:"var(--run)", bg:"var(--run-bg)" },
+  MNT:  { name:"Muntanya",     icon:"⛰️", color:"var(--mnt)", bg:"var(--mnt-bg)" },
+  REST: { name:"Descans",      icon:"😴", color:"var(--rest)", bg:"var(--rest-bg)" },
 };
 
 // ---------- Exercicis (els ids antics es mantenen per conservar l'historial) ----------
 const EX = {
-  // Força A · cames pesant
   hipThrust: { id:"hip-thrust", name:"Hip Thrust", sets:"4", reps:"8–10", rest:'90"', note:"Barra o màquina. Apreta glutis 1 s a dalt. Clau per lumbar.", log:true },
-  squat:     { id:"squat-a", name:"Sentadeta goblet o amb barra", sets:"4", reps:"6–8", rest:'2\'', note:"Baixada controlada en 3 s. Acaba amb 2–3 reps a la recambra.", priority:true, log:true },
-  rdl:       { id:"rdl", name:"Romanian Deadlift (RDL)", sets:"3", reps:"6–8", rest:'90"', note:"Malucs enrere, esquena neutra. Isquios i cadena posterior.", priority:true, log:true },
-  stepup:    { id:"stepup-dv", name:"Step-Up alt amb càrrega", sets:"3", reps:"8 per cama", rest:'90"', note:"Calaix a l'altura del genoll. Empeny amb el taló: transferència directa a les pujades.", priority:true, log:true },
-  calf:      { id:"calf-dll", name:"Bessons excèntrics (cama estirada)", sets:"3", reps:"12–15", rest:'60"', note:"Baixa en 3–4 s. Protegeix tíbia, Aquil·les i fàscia.", priority:true, log:true },
+  squat:     { id:"squat-a", name:"Sentadeta goblet o amb barra", sets:"4", reps:"6–8", rest:"2'", note:"Baixada controlada en 3 s. Acaba amb 2–3 reps a la recambra.", priority:true, log:true },
+  rdl:       { id:"rdl", name:"Pes mort romanès (RDL)", sets:"3", reps:"6–8", rest:'90"', note:"Malucs enrere, esquena neutra. Isquios i cadena posterior.", priority:true, log:true },
+  stepup:    { id:"stepup-dv", name:"Step-up alt amb càrrega", sets:"3", reps:"8/cama", rest:'90"', note:"Calaix a l'altura del genoll. Empeny amb el taló: transferència directa a les pujades.", priority:true, log:true },
+  calf:      { id:"calf-dll", name:"Bessons excèntrics", sets:"3", reps:"12–15", rest:'60"', note:"Cama estirada. Baixa en 3–4 s. Protegeix tíbia, Aquil·les i fàscia.", priority:true, log:true },
   soleus:    { id:"soleus-a", name:"Bessons asseguda (sòleo)", sets:"3", reps:"12–15", rest:'60"', note:"Pes sobre els genolls. El sòleo és el que treballa a les pujades llargues.", log:true },
-  pallof:    { id:"pallof-dll", name:"Pallof Press", sets:"3", reps:"10 per costat", rest:'45"', note:"Banda o polia. Core antirotacional.", log:true },
-
-  // Força B · excèntrics i estabilitat
-  stepdown:  { id:"stepdown-b", name:"Baixada excèntrica de graó", sets:"3", reps:"8 per cama", rest:'60"', note:"Baixa en 4 s, genoll alineat. Prepara les cames per a les baixades.", priority:true, log:true },
-  bss:       { id:"bss-dll", name:"Bulgarian Split Squat", sets:"3", reps:"8 per cama", rest:'90"', note:"Peu del darrere en banc. Control a la baixada.", log:true },
-  nordic:    { id:"nordic-b", name:"Nordic o pont d'isquios a una cama", sets:"3", reps:"6–8", rest:'75"', note:"Isquios forts = baixades més segures.", log:true },
+  pallof:    { id:"pallof-dll", name:"Pallof Press", sets:"3", reps:"10/costat", rest:'45"', note:"Banda o polia. Core antirotacional.", log:true },
+  stepdown:  { id:"stepdown-b", name:"Baixada excèntrica de graó", sets:"3", reps:"8/cama", rest:'60"', note:"Baixa en 4 s, genoll alineat. Prepara les cames per a les baixades.", priority:true, log:true },
+  bss:       { id:"bss-dll", name:"Bulgarian Split Squat", sets:"3", reps:"8/cama", rest:'90"', note:"Peu del darrere en banc. Control a la baixada.", log:true },
+  nordic:    { id:"nordic-b", name:"Nordic o pont d'isquios", sets:"3", reps:"6–8", rest:'75"', note:"A una cama si fas pont. Isquios forts = baixades més segures.", log:true },
   monster:   { id:"monster-b", name:"Monster Walk amb goma", sets:"3", reps:"15 passes", rest:'30"', note:"Gluti mitjà. Estabilitat de genoll i maluc.", log:true },
-  boxjump:   { id:"boxjump-dv", name:"Box Jump (baix) / salts curts", sets:"3", reps:"5", rest:'90"', note:"Màxima qualitat, aterratge suau. Res d'ego.", log:true },
+  boxjump:   { id:"boxjump-dv", name:"Box Jump baix / salts curts", sets:"3", reps:"5", rest:'90"', note:"Màxima qualitat, aterratge suau. Res d'ego.", log:true },
   tibial:    { id:"tibial-dv", name:"Tibial anterior (banda)", sets:"2", reps:"20", rest:'30"', note:"Dorsiflexió amb banda. Prevenció de periostitis.", log:true },
-  sidePlank: { id:"side-dc", name:"Side Plank + Abducció", sets:"3", reps:"10 per costat", rest:'45"', note:"Aguanta i puja la cama de dalt. Gluti mitjà actiu.", log:true },
-
-  // Peu
-  rathleff:  { id:"rathleff", name:"Elevació de talons amb dits estirats", sets:"3", reps:"8–12", rest:'60"', note:"Sobre un graó, tovallola enrotllada sota els dits. 3 s puja, 2 s dalt, 3 s baixa. Quan sigui fàcil, a una cama i amb motxilla.", priority:true, log:true },
+  sidePlank: { id:"side-dc", name:"Side Plank + abducció", sets:"3", reps:"10/costat", rest:'45"', note:"Aguanta i puja la cama de dalt. Gluti mitjà actiu.", log:true },
+  rathleff:  { id:"rathleff", name:"Talons amb dits estirats", sets:"3", reps:"8–12", rest:'60"', note:"Sobre un graó, tovallola enrotllada sota els dits. 3 s puja, 2 s dalt, 3 s baixa. Quan sigui fàcil, a una cama i amb motxilla.", priority:true, log:true },
   shortFoot: { id:"peu-curt", name:"Peu curt", sets:"3", reps:"10 × 5 s", rest:"—", note:"Escurça l'arc sense arrugar els dits." },
   calfStretch:{ id:"estiraments-dm", name:"Estiraments bessó i sòleo", sets:"—", reps:"2 × 30 s", rest:"—", note:"Genoll estirat i flexionat." },
-
-  // Tren superior (opcional)
-  pullup:    { id:"dominades-dc", name:"Dominades / Lat Pulldown", sets:"4", reps:"6–8 / 10", rest:'90"', note:"Omòplats actius. Útil amb motxilla i bastons.", log:true },
-  press:     { id:"press-dc", name:"Press Inclinat Manuelles", sets:"3", reps:"10", rest:'75"', note:"Inclinat 30°.", log:true },
-  row:       { id:"rem-dc", name:"Rem en Polia Baixa", sets:"3", reps:"12", rest:'75"', note:"Tira del colze. Omòplats junts al final.", log:true },
+  pullup:    { id:"dominades-dc", name:"Dominades / Lat Pulldown", sets:"4", reps:"6–8", rest:'90"', note:"Omòplats actius. Útil amb motxilla i bastons.", log:true },
+  press:     { id:"press-dc", name:"Press inclinat manuelles", sets:"3", reps:"10", rest:'75"', note:"Inclinat 30°.", log:true },
+  row:       { id:"rem-dc", name:"Rem en polia baixa", sets:"3", reps:"12", rest:'75"', note:"Tira del colze. Omòplats junts al final.", log:true },
   farmer:    { id:"farmer-dc", name:"Farmer Carry", sets:"3", reps:"30 m", rest:'60"', note:"Manuelles pesades, espatlla estable. Core total.", priority:true, log:true },
-  deadbug:   { id:"deadbug-dll", name:"Dead Bug", sets:"3", reps:"8 per costat", rest:'45"', note:"Lumbar enganxada a terra.", log:true },
+  deadbug:   { id:"deadbug-dll", name:"Dead Bug", sets:"3", reps:"8/costat", rest:'45"', note:"Lumbar enganxada a terra.", log:true },
 };
 
 const run = (id, name, reps, note, extra={}) => ({ id, name, sets:"—", reps, rest:"—", note, log:true, ...extra });
 const warm = (id, min="10 min") => ({ id, name:"Escalfament dinàmic", sets:"—", reps:min, rest:"—", note:"Leg swings, skipping, mobilitat de turmell i maluc." });
 const v = (ex, over) => ({ ...ex, ...over });
 
-const PEU = { label:"Peu (10 min)", items:[EX.rathleff, EX.shortFoot, EX.calfStretch] };
-const SUPERIOR = { id:"dc", label:"Dc", title:"Tren superior + core (opcional)", type:"GYM",
+const PEU = { label:"Peu · 10 min", items:[EX.rathleff, EX.shortFoot, EX.calfStretch] };
+const SUPERIOR = { id:"dc", title:"Tren superior", type:"GYM",
   blocks:[{ items:[EX.pullup, EX.press, EX.row, EX.farmer, EX.deadbug] }],
-  hint:"Només si hi ha temps i son. No carrega les cames." };
-const REST = (id, label, title="Descans", hint="Descans o caminar amb el gos. El descans també és entrenament.") =>
-  ({ id, label, title, type:"REST", blocks:[], hint });
+  hint:"Opcional: només si hi ha temps i son. No carrega les cames." };
+const REST = (id, hint="Descansa o camina amb el gos. El descans també és entrenament.") => ({ id, title:"Descans", type:"REST", blocks:[], hint });
 
 // ---------- Fases ----------
 const PHASES = [
   {
-    id:"base", name:"1 · Base", short:"Base", start:"2026-12-07", end:"2027-02-28",
+    id:"base", short:"Base", start:"2026-12-07", end:"2027-02-28", color:"#3d8b3d",
     hours:"4–6 h", dplus:"500–1.200 m+", long:"2–3 h",
     focus:"Volum suau en Z2, força pesant de cames i treball de peu. Construir el motor i les estructures.",
-    note:"<strong>Clau d'aquesta fase:</strong> que la sortida llarga sigui realment suau. Si acabes la fase fent 3 h de muntanya en Z2 sense molèsties, la base està feta.",
+    note:"Clau d'aquesta fase: que la sortida llarga sigui realment suau. Si acabes la fase fent 3 h de muntanya en Z2 sense molèsties, la base està feta.",
     completa:[
-      { id:"dl", label:"Dl", title:"Força A + Z1", type:"MIX", blocks:[
-        { label:"Força A · cames pesant", items:[EX.squat, EX.hipThrust, EX.rdl, EX.calf, EX.soleus, EX.pallof] },
+      { id:"dl", title:"Força A + Z1", type:"MIX", blocks:[
+        { label:"Força A · cames", items:[EX.squat, EX.hipThrust, EX.rdl, EX.calf, EX.soleus, EX.pallof] },
         PEU,
         { label:"Cardio", items:[ run("z1-dl","Rodatge o bici Z1","20–30 min","Molt suau, després de la força.") ] } ] },
-      { id:"dm", label:"Dm", title:"Rodatge suau Z2", type:"RUN", blocks:[
-        { items:[ warm("escalfament-dm","5 min"), run("z2-dm","Rodatge Z2","45–60 min","Pots parlar en frases. Millor per terreny tou.", {priority:true}), v(EX.calfStretch,{}) ] } ] },
+      { id:"dm", title:"Rodatge suau", type:"RUN", blocks:[
+        { items:[ warm("escalfament-dm","5 min"), run("z2-dm","Rodatge Z2","45–60 min","Pots parlar en frases. Millor per terreny tou.", {priority:true}), EX.calfStretch ] } ] },
       SUPERIOR,
-      { id:"dj", label:"Dj", title:"Força B + Z2 amb progressius", type:"MIX", blocks:[
-        { label:"Força B · excèntrics i estabilitat", items:[EX.stepdown, EX.bss, EX.stepup, EX.nordic, EX.monster, EX.tibial, EX.sidePlank] },
-        { label:"Cardio", items:[ run("z2-dj","Rodatge Z2 + 6 progressius","40 min + 6 × 20\"","Progressius al final, suaus, no esprints. Activen la cadència.", {priority:true}) ] } ] },
-      REST("dv","Dv"),
-      { id:"ds", label:"Ds", title:"Sortida llarga a muntanya", type:"MNT", blocks:[
-        { items:[ run("llarga-ds","Llarga Z1–Z2","2–3 h","Muntanya, ritme de conversa. Camina les pujades fortes. Amb el suport plantar.", {priority:true}) ] } ] },
-      { id:"dg", label:"Dg", title:"Suau o bici", type:"RUN", blocks:[
+      { id:"dj", title:"Força B + Z2", type:"MIX", blocks:[
+        { label:"Força B · excèntrics", items:[EX.stepdown, EX.bss, EX.stepup, EX.nordic, EX.monster, EX.tibial, EX.sidePlank] },
+        { label:"Cardio", items:[ run("z2-dj","Z2 + 6 progressius","40 min + 6 × 20\"","Progressius al final, suaus, no esprints.", {priority:true}) ] } ] },
+      REST("dv"),
+      { id:"ds", title:"Sortida llarga", type:"MNT", hint:"Muntanya, ritme de conversa. Camina les pujades fortes.", blocks:[
+        { items:[ run("llarga-ds","Llarga Z1–Z2","2–3 h","Amb el suport plantar. Menja alguna cosa cada 40 min.", {priority:true}) ] } ] },
+      { id:"dg", title:"Suau o bici", type:"RUN", blocks:[
         { items:[ run("suau-dg","Rodatge suau o bici","45 min / 1 h bici","Cames lleugeres. Si estan carregades, bici."), ...PEU.items ] } ] },
     ],
     minima:[
-      { id:"dl", label:"Dl", title:"Força A + Z2", type:"MIX", blocks:[
+      { id:"dl", title:"Força A + Z2", type:"MIX", blocks:[
         { label:"Força A", items:[EX.squat, EX.rdl, EX.stepup, EX.calf, EX.pallof] }, PEU,
         { label:"Cardio", items:[ run("z2-min-dl","Rodatge Z2","30 min","Suau, després de la força.") ] } ] },
-      { id:"dj", label:"Dj", title:"Qualitat curta", type:"RUN", blocks:[
-        { items:[ warm("esc-dj"), run("pujades-min-dj","Z2 amb pujades curtes","45 min amb 6 × 1' Z4","Pujades d'1 minut fortes, baixar trotant.", {priority:true}) ] } ] },
-      { id:"ds", label:"Ds", title:"Sortida llarga", type:"MNT", blocks:[
-        { items:[ run("llarga-ds","Llarga Z1–Z2","2–2,5 h","La sessió que no et pots saltar.", {priority:true}) ] } ] },
+      { id:"dj", title:"Qualitat curta", type:"RUN", blocks:[
+        { items:[ warm("esc-dj"), run("pujades-min-dj","Z2 amb pujades curtes","45 min · 6 × 1' Z4","Pujades d'1 minut fortes, baixar trotant.", {priority:true}) ] } ] },
+      { id:"ds", title:"Sortida llarga", type:"MNT", hint:"La sessió que no et pots saltar.", blocks:[
+        { items:[ run("llarga-ds","Llarga Z1–Z2","2–2,5 h","Ritme de conversa.", {priority:true}) ] } ] },
     ],
   },
   {
-    id:"constr", name:"2 · Construcció", short:"Construcció", start:"2027-03-01", end:"2027-05-30",
+    id:"constr", short:"Construcció", start:"2027-03-01", end:"2027-05-30", color:"#2563eb",
     hours:"6–8 h", dplus:"1.200–2.500 m+", long:"3,5–5 h",
-    focus:"Pujades i llindar, sortides llargues amb desnivell, practicar el menjar i els bastons. Cursa test a finals de maig o juny.",
-    note:"<strong>Cursa test:</strong> una marató de muntanya de 40–45 km i 2.500–3.000 m+ entre finals de maig i el juny. Fes-la controlada, com un entrenament llarg, i deixa 7–10 dies suaus després.",
+    focus:"Pujades i llindar, sortides llargues amb desnivell, practicar el menjar i els bastons.",
+    note:"Cursa test: una marató de muntanya de 40–45 km i 2.500–3.000 m+ entre finals de maig i el juny. Fes-la controlada i deixa 7–10 dies suaus després.",
     completa:[
-      { id:"dl", label:"Dl", title:"Força A", type:"GYM", blocks:[
-        { label:"Força A · cames pesant", items:[EX.squat, EX.hipThrust, EX.rdl, EX.calf, EX.soleus, EX.pallof] }, PEU ] },
-      { id:"dm", label:"Dm", title:"Pujades", type:"RUN", blocks:[
+      { id:"dl", title:"Força A", type:"GYM", blocks:[
+        { label:"Força A · cames", items:[EX.squat, EX.hipThrust, EX.rdl, EX.calf, EX.soleus, EX.pallof] }, PEU ] },
+      { id:"dm", title:"Pujades", type:"RUN", blocks:[
         { items:[ warm("esc-dm"), run("pujades-dm","Pujades Z4","8–10 × 3'","Baixar trotant. Des de l'abril: 3 × 10' Z3–Z4.", {priority:true}), run("tornada-dm","Tornada a la calma","10 min","Caminant + estiraments.") ] } ] },
-      { id:"dc", label:"Dc", title:"Rodatge Z2 (+ superior opcional)", type:"RUN", blocks:[
-        { items:[ run("z2-dc","Rodatge Z2","45–60 min","Suau de veritat. Si tens temps, afegeix el tren superior.", {priority:true}) ] },
+      { id:"dc", title:"Rodatge Z2", type:"RUN", blocks:[
+        { items:[ run("z2-dc","Rodatge Z2","45–60 min","Suau de veritat.", {priority:true}) ] },
         { label:"Opcional · tren superior", items:[EX.pullup, EX.row, EX.farmer, EX.deadbug] } ] },
-      { id:"dj", label:"Dj", title:"Força B + Z2", type:"MIX", blocks:[
-        { label:"Força B · excèntrics i pliometria", items:[EX.stepdown, EX.bss, EX.stepup, EX.nordic, EX.boxjump, EX.monster, EX.tibial] },
+      { id:"dj", title:"Força B + Z2", type:"MIX", blocks:[
+        { label:"Força B · excèntrics i salts", items:[EX.stepdown, EX.bss, EX.stepup, EX.nordic, EX.boxjump, EX.monster, EX.tibial] },
         { label:"Cardio", items:[ run("z2-dj","Rodatge Z2","45 min","Després de la força, suau.") ] } ] },
-      REST("dv","Dv"),
-      { id:"ds", label:"Ds", title:"Llarga amb desnivell", type:"MNT", blocks:[
-        { items:[ run("llarga-ds","Llarga Z1–Z2 amb desnivell","3,5–5 h · 1.000–1.800 m+","Menja cada 30–40 min (60 g d'hidrats/h per començar). Bastons a les pujades.", {priority:true}) ] } ] },
-      { id:"dg", label:"Dg", title:"Suau per terreny tou", type:"RUN", blocks:[
+      REST("dv"),
+      { id:"ds", title:"Llarga amb desnivell", type:"MNT", hint:"Menja cada 30–40 min (comença per 60 g d'hidrats/h). Bastons a les pujades.", blocks:[
+        { items:[ run("llarga-ds","Llarga Z1–Z2","3,5–5 h · 1.000–1.800 m+","Practica el menjar i els bastons.", {priority:true}) ] } ] },
+      { id:"dg", title:"Suau per terreny tou", type:"RUN", blocks:[
         { items:[ run("suau-dg","Rodatge suau","1–1,5 h","Amb cames cansades del dissabte: és part de l'entrenament."), ...PEU.items ] } ] },
     ],
     minima:[
-      { id:"dl", label:"Dl", title:"Força A + Z2", type:"MIX", blocks:[
+      { id:"dl", title:"Força A + Z2", type:"MIX", blocks:[
         { label:"Força A", items:[EX.squat, EX.rdl, EX.stepdown, EX.calf, EX.pallof] }, PEU,
         { label:"Cardio", items:[ run("z2-min-dl","Rodatge Z2","30 min","Suau.") ] } ] },
-      { id:"dm", label:"Dm", title:"Pujades", type:"RUN", blocks:[
+      { id:"dm", title:"Pujades", type:"RUN", blocks:[
         { items:[ warm("esc-dm"), run("pujades-dm","Pujades Z4","8–10 × 3'","O 3 × 10' Z3–Z4 des de l'abril.", {priority:true}) ] } ] },
-      { id:"ds", label:"Ds", title:"Llarga amb desnivell", type:"MNT", blocks:[
+      { id:"ds", title:"Llarga amb desnivell", type:"MNT", blocks:[
         { items:[ run("llarga-ds","Llarga","3,5–4 h","Practica menjar i bastons.", {priority:true}) ] } ] },
     ],
   },
   {
-    id:"espec", name:"3 · Específic", short:"Específic", start:"2027-05-31", end:"2027-08-29",
+    id:"espec", short:"Específic", start:"2027-05-31", end:"2027-08-29", color:"#d97706",
     hours:"7–10 h", dplus:"2.000–3.500 m+", long:"5–8 h",
     focus:"Pirineu, dies encadenats, llindar en pujada amb bastons i tot el material de cursa. La força passa a manteniment.",
-    note:"<strong>Cada 2–3 setmanes</strong>, una jornada gran de 6–8 h i 2.000–2.500 m+. A l'agost, si pots, fes un tram del recorregut de la cursa. No estrenis res el setembre.",
+    note:"Cada 2–3 setmanes, una jornada gran de 6–8 h i 2.000–2.500 m+. A l'agost, si pots, fes un tram del recorregut. No estrenis res el setembre.",
     completa:[
-      { id:"dl", label:"Dl", title:"Força de manteniment", type:"GYM", blocks:[
-        { label:"Força · 40 min", items:[ v(EX.squat,{sets:"3", reps:"5"}), v(EX.rdl,{sets:"3", reps:"6"}), v(EX.stepdown,{sets:"2"}), v(EX.calf,{sets:"2"}), v(EX.pallof,{sets:"2"}) ] },
-        { label:"Peu", items:[EX.rathleff] } ] },
-      { id:"dm", label:"Dm", title:"Llindar en pujada", type:"RUN", blocks:[
-        { items:[ warm("esc-dm"), run("llindar-dm","Llindar en pujada Z3","3 × 12–15'","Amb bastons, a ritme de cursa a les pujades.", {priority:true}), run("tornada-dm","Tornada a la calma","10 min","Caminant.") ] } ] },
-      { id:"dc", label:"Dc", title:"Rodatge Z2", type:"RUN", blocks:[
+      { id:"dl", title:"Força de manteniment", type:"GYM", hint:"40 minuts. Pocs exercicis, ben fets.", blocks:[
+        { items:[ v(EX.squat,{sets:"3", reps:"5"}), v(EX.rdl,{sets:"3", reps:"6"}), v(EX.stepdown,{sets:"2"}), v(EX.calf,{sets:"2"}), v(EX.pallof,{sets:"2"}), EX.rathleff ] } ] },
+      { id:"dm", title:"Llindar en pujada", type:"RUN", blocks:[
+        { items:[ warm("esc-dm"), run("llindar-dm","Llindar Z3 amb bastons","3 × 12–15'","A ritme de cursa a les pujades.", {priority:true}), run("tornada-dm","Tornada a la calma","10 min","Caminant.") ] } ] },
+      { id:"dc", title:"Rodatge Z2", type:"RUN", blocks:[
         { items:[ run("z2-dc","Rodatge Z2","50–60 min","Suau.", {priority:true}) ] } ] },
-      { id:"dj", label:"Dj", title:"Z2 + tècnica de baixada", type:"RUN", blocks:[
+      { id:"dj", title:"Z2 + tècnica de baixada", type:"RUN", blocks:[
         { items:[ run("z2-dj","Rodatge Z2","1 h","Suau."), run("baixada-dj","Tècnica de baixada","15 min","Passos curts i ràpids, mirada 3–4 m endavant, braços oberts.", {priority:true}), ...PEU.items ] } ] },
-      REST("dv","Dv"),
-      { id:"ds", label:"Ds", title:"Llarga al Pirineu", type:"MNT", blocks:[
-        { items:[ run("llarga-ds","Llarga amb material de cursa","5–8 h","Motxilla, bastons, frontal i jaqueta. 60–90 g d'hidrats/h, 400–800 ml/h amb sals.", {priority:true}) ] } ] },
-      { id:"dg", label:"Dg", title:"Dia encadenat", type:"MNT", blocks:[
+      REST("dv"),
+      { id:"ds", title:"Llarga al Pirineu", type:"MNT", hint:"Motxilla, bastons, frontal i jaqueta. 60–90 g d'hidrats/h i 400–800 ml/h amb sals.", blocks:[
+        { items:[ run("llarga-ds","Llarga amb material de cursa","5–8 h","Assaja-ho tot com el dia de cursa.", {priority:true}) ] } ] },
+      { id:"dg", title:"Dia encadenat", type:"MNT", blocks:[
         { items:[ run("encadenat-dg","Suau amb cames cansades","2–3 h","Simula la segona meitat de la cursa. Ritme fàcil.", {priority:true}) ] } ] },
     ],
     minima:[
-      { id:"dl", label:"Dl", title:"Força + Z2", type:"MIX", blocks:[
+      { id:"dl", title:"Força + Z2", type:"MIX", blocks:[
         { label:"Força", items:[ v(EX.squat,{sets:"3", reps:"5"}), v(EX.stepdown,{sets:"2"}), v(EX.calf,{sets:"2"}), EX.rathleff ] },
         { label:"Cardio", items:[ run("z2-min-dl","Rodatge Z2","30 min","Suau.") ] } ] },
-      { id:"dm", label:"Dm", title:"Llindar en pujada", type:"RUN", blocks:[
-        { items:[ warm("esc-dm"), run("llindar-dm","Llindar en pujada Z3","3 × 12–15'","Amb bastons.", {priority:true}) ] } ] },
-      { id:"ds", label:"Ds", title:"Llarga al Pirineu", type:"MNT", blocks:[
+      { id:"dm", title:"Llindar en pujada", type:"RUN", blocks:[
+        { items:[ warm("esc-dm"), run("llindar-dm","Llindar Z3 amb bastons","3 × 12–15'","A ritme de cursa.", {priority:true}) ] } ] },
+      { id:"ds", title:"Llarga al Pirineu", type:"MNT", blocks:[
         { items:[ run("llarga-ds","Llarga","4–5 h","Amb el material de cursa.", {priority:true}) ] } ] },
     ],
   },
   {
-    id:"afin", name:"4 · Afinament", short:"Afinament", start:"2027-08-30", end:"2027-09-19",
-    hours:"-30% / -50% / -70%", dplus:"baixant", long:"3 h → 1 h",
+    id:"afin", short:"Afinament", start:"2027-08-30", end:"2027-09-19", color:"#c2410c",
+    hours:"−30/−50/−70%", dplus:"baixant", long:"3 h → 1 h",
     focus:"Arribar fresc. Mantenir una mica d'intensitat i treure volum.",
-    note:"<strong>Setmana 1 (-30%):</strong> llarga de 3 h i llindar curt. <strong>Setmana 2 (-50%):</strong> llarga d'1,5–2 h i última força lleugera. <strong>Setmana de cursa (-70%):</strong> dos rodatges curts amb 4 × 1' viu, i descans dos dies abans.",
+    note:"Setmana 1 (−30%): llarga de 3 h i llindar curt. Setmana 2 (−50%): llarga d'1,5–2 h i última força lleugera. Setmana de cursa (−70%): dos rodatges curts amb 4 × 1' viu, i descans dos dies abans.",
     completa:[
-      { id:"dl", label:"Dl", title:"Força lleugera", type:"GYM", blocks:[
-        { label:"Només setmanes 1 i 2", items:[ v(EX.squat,{sets:"2", reps:"5"}), v(EX.stepdown,{sets:"2"}), v(EX.calf,{sets:"2"}), EX.rathleff ] } ] },
-      { id:"dm", label:"Dm", title:"Rodatge amb canvis", type:"RUN", blocks:[
+      { id:"dl", title:"Força lleugera", type:"GYM", hint:"Només les setmanes 1 i 2.", blocks:[
+        { items:[ v(EX.squat,{sets:"2", reps:"5"}), v(EX.stepdown,{sets:"2"}), v(EX.calf,{sets:"2"}), EX.rathleff ] } ] },
+      { id:"dm", title:"Rodatge amb canvis", type:"RUN", blocks:[
         { items:[ run("afin-dm","Rodatge + 4 × 1' viu","30–40 min","Setmana 1: llindar curt 2 × 8' Z3.", {priority:true}) ] } ] },
-      REST("dc","Dc"),
-      { id:"dj", label:"Dj", title:"Rodatge curt", type:"RUN", blocks:[
+      REST("dc"),
+      { id:"dj", title:"Rodatge curt", type:"RUN", blocks:[
         { items:[ run("afin-dj","Rodatge + 4 × 1' viu","30–40 min","Cames àgils, no cansades.", {priority:true}) ] } ] },
-      REST("dv","Dv","Descans","Setmana de cursa: descans dijous i divendres."),
-      { id:"ds", label:"Ds", title:"Llarga curta / CURSA", type:"MNT", blocks:[
+      REST("dv","Setmana de cursa: descans dijous i divendres."),
+      { id:"ds", title:"Llarga curta · CURSA", type:"MNT", blocks:[
         { items:[ run("afin-ds","Llarga decreixent","3 h → 1,5–2 h → cursa","Assaja l'esmorzar i el menjar de cursa.", {priority:true}) ] } ] },
     ],
     minima:null,
@@ -724,308 +345,309 @@ const PHASES = [
 ];
 
 const RULES = [
-  { icon:"🫀", text:"80/20: el 80% del temps en Z1–Z2. La intensitat, sobretot en pujada." },
-  { icon:"📈", text:"Volum setmanal +10% com a màxim. Compta hores i metres positius, no quilòmetres." },
-  { icon:"🔄", text:"Cada 4a setmana, descàrrega: −30–40% de volum." },
-  { icon:"🚫", text:"No facis qualitat el mateix dia que força pesant. Un rodatge suau després, sí." },
-  { icon:"🦶", text:"Semàfor del peu (primers passos del matí): 0–2 normal · 3–4 meitat del running i la resta en bici · 5 o més, para i consulta." },
-  { icon:"🩹", text:"Llargues i cursa test sempre amb el suport plantar i les sabatilles de cursa." },
-  { icon:"💊", text:"Res d'ibuprofèn en sortides llargues ni a la cursa: risc renal amb calor i deshidratació." },
-  { icon:"👶", text:"Setmana dolenta? Fes la mínima. Saltar-se la llarga és el que fa perdre forma." },
+  ["🫀","80/20: el 80% del temps en Z1–Z2. La intensitat, sobretot en pujada."],
+  ["📈","Volum setmanal +10% com a màxim. Compta hores i metres positius."],
+  ["🔄","Cada 4a setmana, descàrrega: −30–40% de volum."],
+  ["🚫","No facis qualitat el mateix dia que força pesant."],
+  ["🦶","Semàfor del peu (primers passos del matí): 0–2 normal · 3–4 meitat de running i la resta en bici · 5+ para i consulta."],
+  ["🩹","Llargues i cursa test sempre amb el suport plantar."],
+  ["💊","Res d'ibuprofèn en sortides llargues ni a la cursa."],
+  ["👶","Setmana dolenta? Fes la mínima. Saltar-se la llarga és el que fa perdre forma."],
 ];
 
 const ZONES = [
-  { z:"Z1", t:"Molt fàcil, conversa sense esforç", p:"< 80% FCL" },
-  { z:"Z2", t:"Còmode, pots parlar en frases", p:"80–89% FCL" },
-  { z:"Z3", t:"Fort però sostenible", p:"90–95% FCL" },
-  { z:"Z4", t:"Llindar, paraules soltes", p:"96–102% FCL" },
-  { z:"Z5", t:"Màxim", p:"> 102% FCL" },
+  ["Z1","Molt fàcil, conversa lliure","< 80%"],
+  ["Z2","Còmode, frases senceres","80–89%"],
+  ["Z3","Fort però sostenible","90–95%"],
+  ["Z4","Llindar, paraules soltes","96–102%"],
+  ["Z5","Màxim","> 102%"],
 ];
 
-// ---------- Storage ----------
-function lsGet(k, def) { try { const v = localStorage.getItem(k); return v === null ? def : v; } catch { return def; } }
-function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
-function getWeights(exId) { try { return JSON.parse(lsGet('w_' + exId, '[]')); } catch { return []; } }
-function saveWeights(exId, arr) { lsSet('w_' + exId, JSON.stringify(arr)); }
-
-// ---------- Dates ----------
-const DAY_MS = 86400000;
-function d0(iso) { const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d); }
-function today() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
-function fmtShort(iso) { return d0(iso).toLocaleDateString('ca-ES', { day:'numeric', month:'short' }); }
-function currentPhaseId() {
-  const t = today();
-  for (const p of PHASES) if (t <= d0(p.end)) return p.id;
-  return PHASES[PHASES.length-1].id;
-}
-
-const todayIdx = (today().getDay() + 6) % 7; // 0 = dilluns
-const DAY_IDS = ['dl','dm','dc','dj','dv','ds','dg'];
-
-let activePhase = lsGet('rh_phase', null) || currentPhaseId();
-if (!PHASES.find(p => p.id === activePhase)) activePhase = currentPhaseId();
-let mode = lsGet('rh_mode', 'completa');
-let activeDay = null;
-
-function phase() { return PHASES.find(p => p.id === activePhase); }
-function daysFor(p) { return (mode === 'minima' && p.minima) ? p.minima : p.completa; }
-function pickDay(days) {
-  const want = DAY_IDS[todayIdx];
-  if (days.find(d => d.id === want)) return want;
-  for (let i = 1; i < 7; i++) { const id = DAY_IDS[(todayIdx + i) % 7]; if (days.find(d => d.id === id)) return id; }
-  return days[0].id;
-}
-
-function formatDate(iso) {
-  const d = new Date(iso);
-  return d.toLocaleDateString('ca-ES', { day:'2-digit', month:'2-digit' });
-}
-
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 1800);
-}
-
-// ---------- Render ----------
-function renderHeader() {
-  const days = Math.round((d0(RACE_DATE) - today()) / DAY_MS);
-  const cur = PHASES.find(p => p.id === currentPhaseId());
-  const el = document.getElementById('countdown');
-  if (days < 0) { el.innerHTML = `<div><div class="num">✓</div><div class="lbl">Cursa feta</div></div>`; return; }
-  el.innerHTML = `
-    <div><div class="num">${days}</div><div class="lbl">dies</div></div>
-    <div><div class="num">${Math.ceil(days/7)}</div><div class="lbl">setmanes</div></div>
-    <div><div class="num" style="font-size:18px;padding-top:6px">${cur.short}</div><div class="lbl">fase actual</div></div>`;
-}
-
-function renderPhases() {
-  const curId = currentPhaseId();
-  document.getElementById('phases').innerHTML = PHASES.map(p => `
-    <button class="phase-tab${p.id === activePhase ? ' active' : ''}" onclick="setPhase('${p.id}')">${p.name}${p.id === curId ? '<span class="now">●</span>' : ''}</button>
-  `).join('');
-}
-
-function renderModes() {
-  const p = phase();
-  const el = document.getElementById('modes');
-  if (!p.minima) { el.innerHTML = ''; return; }
-  el.innerHTML = `
-    <button class="mode-btn${mode === 'completa' ? ' active' : ''}" onclick="setMode('completa')">Setmana completa</button>
-    <button class="mode-btn${mode === 'minima' ? ' active' : ''}" onclick="setMode('minima')">Setmana mínima · 3 dies</button>`;
-}
-
-function renderTabs() {
-  const days = daysFor(phase());
-  if (!activeDay || !days.find(d => d.id === activeDay)) activeDay = pickDay(days);
-  document.getElementById('tabs').innerHTML = days.map(d => `
-    <button class="day-tab${d.id === activeDay ? ' active' : ''}" onclick="setDay('${d.id}')">${d.label}</button>
-  `).join('');
-}
-
-function weekBanner(p) {
-  const t = today(), s = d0(p.start), e = d0(p.end);
-  if (t < s || t > e) return '';
-  const w = Math.floor((t - s) / DAY_MS / 7) + 1;
-  const total = Math.round((e - s) / DAY_MS / 7 + 0.5);
-  if (p.id === 'afin') {
-    const pct = ['-30%','-50%','-70% · setmana de cursa'][Math.min(w,3)-1];
-    return `<div class="banner deload"><strong>Setmana ${w} d'afinament:</strong> volum ${pct}.</div>`;
-  }
-  if (w % 4 === 0) return `<div class="banner deload"><strong>Setmana ${w} de ${total} · descàrrega.</strong> Fes el mateix esquema amb un 30–40% menys de volum.</div>`;
-  return `<div class="banner week">Setmana <strong>${w}</strong> de ${total} d'aquesta fase. Propera descàrrega: setmana ${Math.ceil(w/4)*4}.</div>`;
-}
-
-function exerciseHTML(ex, type) {
-  const weights = getWeights(ex.id);
-  const hist = weights.map((w, i) => `
-    <span class="weight-entry">
-      <span class="date">${formatDate(w.date)}</span>
-      <span>${w.value}</span>
-      <button class="del" onclick="deleteWeight('${ex.id}', ${i})" title="Eliminar">×</button>
-    </span>`).join('');
-  const isGym = ex.sets !== '—';
-  const tagColors = T[type] || T.RUN;
-  return `
-    <div class="exercise${ex.priority ? ' priority' : ''}">
-      <div class="ex-top">
-        <span class="ex-name">${ex.name}</span>
-        <div class="badges">
-          ${ex.sets !== '—' ? `<span class="badge badge-sets">${ex.sets} sèr.</span>` : ''}
-          <span class="badge badge-reps" style="background:${tagColors.bg};color:${tagColors.color}">${ex.reps}</span>
-          ${ex.rest !== '—' ? `<span class="badge badge-rest">${ex.rest}</span>` : ''}
-        </div>
-      </div>
-      <div class="ex-note">${ex.note}</div>
-      ${ex.log ? `
-      <div class="weight-section">
-        <span class="weight-label">${isGym ? 'PES' : 'REGISTRE'}</span>
-        <input class="weight-input" id="inp-${ex.id}" type="text" placeholder="${isGym ? 'ex: 40kg / 2×20kg' : 'ex: 2h40 · 1.100m+ · bé'}" autocomplete="off">
-        <button class="weight-save" id="btn-${ex.id}" onclick="saveWeight('${ex.id}')">Desa</button>
-      </div>
-      <div class="weight-history" id="hist-${ex.id}">${hist}</div>` : ''}
-    </div>`;
-}
-
-function renderContent() {
-  const p = phase();
-  const day = daysFor(p).find(d => d.id === activeDay);
-  const tt = T[day.type];
-
-  const blocks = day.blocks.map(b => `
-    ${b.label ? `<div class="block-label">${b.label}</div>` : ''}
-    ${b.items.map(ex => exerciseHTML(ex, b.label && b.label.startsWith('Cardio') ? 'RUN' : (day.type === 'MIX' ? 'GYM' : day.type))).join('')}
-  `).join('');
-
-  const rulesHTML = RULES.map(r => `
-    <div class="rule"><span class="rule-icon">${r.icon}</span><span class="rule-text">${r.text}</span></div>`).join('');
-
-  const zonesHTML = ZONES.map(z => `
-    <div class="zone"><span class="z">${z.z}</span><span>${z.t}</span><span class="p">${z.p}</span></div>`).join('');
-
-  document.getElementById('content').innerHTML = `
-    <div class="summary">
-      <div class="summary-top">
-        <span class="summary-name">${p.short}</span>
-        <span class="summary-dates">${fmtShort(p.start)} – ${fmtShort(p.end)}</span>
-      </div>
-      <div class="stats">
-        <div class="stat"><div class="v">${p.hours}</div><div class="k">Hores/setm.</div></div>
-        <div class="stat"><div class="v">${p.dplus}</div><div class="k">Desnivell</div></div>
-        <div class="stat"><div class="v">${p.long}</div><div class="k">Llarga</div></div>
-      </div>
-      <div class="focus">${p.focus}</div>
-    </div>
-    ${weekBanner(p)}
-    <div class="card">
-      <div class="day-header">
-        <span class="tag" style="background:${tt.bg};color:${tt.color}">${tt.tag}</span>
-        <span class="day-title">${day.title}</span>
-      </div>
-      ${day.hint ? `<div class="exercise"><div class="ex-note" style="margin:0">${day.hint}</div></div>` : ''}
-      ${blocks}
-    </div>
-    <div class="phase-note">${p.note}</div>
-    <div class="zones">
-      <div class="block-label">Zones · FCL = FC del test de 30' en pujada (mitjana dels últims 20')</div>
-      ${zonesHTML}
-    </div>
-    <div class="rules-card">
-      <div class="rules-title">Regles d'or</div>
-      ${rulesHTML}
-    </div>`;
-}
-
-// ---------- Comptadors (sense fumar / sense beure) ----------
 const COUNTERS = [
   { id:"fumar", label:"Sense fumar", icon:"🚭" },
   { id:"beure", label:"Sense beure", icon:"🥤" },
 ];
 const MILESTONES = [1, 3, 7, 14, 21, 30, 60, 90, 120, 180, 270, 365, 500, 730, 1000];
 
-function isoToday() { const t = today(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; }
-function counterDays(startIso) { return Math.max(0, Math.round((today() - d0(startIso)) / DAY_MS)); }
-function bestOf(id) { return parseInt(lsGet('rh_cbest_' + id, '0'), 10) || 0; }
+const DAY_IDS = ['dl','dm','dc','dj','dv','ds','dg'];
+const DAY_SHORT = ['Dl','Dm','Dc','Dj','Dv','Ds','Dg'];
+const DAY_LONG = ['Dilluns','Dimarts','Dimecres','Dijous','Divendres','Dissabte','Diumenge'];
 
-function renderCounters() {
-  document.getElementById('counters').innerHTML = COUNTERS.map(c => {
+// ---------- Utilitats ----------
+const DAY_MS = 86400000;
+function lsGet(k, def) { try { const x = localStorage.getItem(k); return x === null ? def : x; } catch { return def; } }
+function lsSet(k, val) { try { localStorage.setItem(k, val); } catch {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch {} }
+function d0(iso) { const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d); }
+function today() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+function iso(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function fmtShort(s) { return d0(s).toLocaleDateString('ca-ES', { day:'numeric', month:'short' }); }
+function fmtDM(s) { return new Date(s).toLocaleDateString('ca-ES', { day:'2-digit', month:'2-digit' }); }
+function getLog(id) { try { return JSON.parse(lsGet('w_' + id, '[]')); } catch { return []; } }
+function setLog(id, arr) { lsSet('w_' + id, JSON.stringify(arr)); }
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// ---------- Estat ----------
+const todayIdx = (today().getDay() + 6) % 7;
+const monday = new Date(today().getTime() - todayIdx * DAY_MS);
+function currentPhaseId() { const t = today(); for (const p of PHASES) if (t <= d0(p.end)) return p.id; return PHASES[PHASES.length-1].id; }
+
+let viewPhase = currentPhaseId();
+let mode = lsGet('rh_mode', 'completa');
+let selIdx = todayIdx;
+const openRows = new Set();
+
+const phaseById = id => PHASES.find(p => p.id === id);
+function planFor(p) { return (mode === 'minima' && p.minima) ? p.minima : p.completa; }
+function sessionAt(p, idx) { return planFor(p).find(d => d.id === DAY_IDS[idx]) || null; }
+function dateOfIdx(idx) { return iso(new Date(monday.getTime() + idx * DAY_MS)); }
+function doneKey(idx, exId) { return `rh_done_${dateOfIdx(idx)}_${exId}`; }
+function isDone(idx, exId) { return lsGet(doneKey(idx, exId), null) === '1'; }
+function allItems(s) { return s ? s.blocks.flatMap(b => b.items) : []; }
+function doneCount(idx, s) { return allItems(s).filter(ex => isDone(idx, ex.id)).length; }
+
+// ---------- Capçalera ----------
+function renderHeader() {
+  const days = Math.round((d0(RACE_DATE) - today()) / DAY_MS);
+  document.getElementById('raceDays').innerHTML = days >= 0 ? `${days}<small>dies</small>` : `Feta! 🏁`;
+
+  document.getElementById('pills').innerHTML = COUNTERS.map(c => {
     const start = lsGet('rh_c_' + c.id, null);
-    if (!start) return `
-      <div class="counter">
-        <div class="counter-top">${c.icon} ${c.label}</div>
-        <div class="counter-meta" style="margin-top:8px">Encara no has començat el comptador.</div>
-        <button class="counter-start" onclick="startCounter('${c.id}')">Comença avui</button>
-        <div class="counter-actions"><input class="counter-date" type="date" max="${isoToday()}" onchange="setCounterDate('${c.id}', this.value)" aria-label="Data d'inici"></div>
-      </div>`;
-    const days = counterDays(start);
-    const best = Math.max(bestOf(c.id), days);
-    const next = MILESTONES.find(m => m > days);
-    const nextTxt = next ? `Propera fita: <b>${next} dies</b> (falten ${next - days})` : `<b>Més de ${MILESTONES[MILESTONES.length-1]} dies!</b>`;
-    return `
-      <div class="counter">
-        <div class="counter-top">${c.icon} ${c.label}</div>
-        <div class="counter-num">${days}<small>${days === 1 ? 'dia' : 'dies'}</small></div>
-        <div class="counter-meta">${nextTxt}${best > days ? `<br>Millor ratxa: ${best} dies` : ''}</div>
-        <div class="counter-actions">
-          <input class="counter-date" type="date" value="${start}" max="${isoToday()}" onchange="setCounterDate('${c.id}', this.value)" aria-label="Data d'inici">
-          <button class="counter-reset" id="reset-${c.id}" onclick="resetCounter('${c.id}')">Reinicia</button>
-        </div>
-      </div>`;
+    if (!start) return `<button class="pill empty" onclick="openSheet('${c.id}')">${c.icon} ${c.label}</button>`;
+    const n = counterDays(start);
+    return `<button class="pill" onclick="openSheet('${c.id}')">${c.icon} <b>${n}</b> ${n === 1 ? 'dia' : 'dies'}</button>`;
+  }).join('');
+
+  const first = d0(PHASES[0].start), last = d0(PHASES[PHASES.length-1].end);
+  const total = last - first;
+  const cur = currentPhaseId();
+  document.getElementById('bar').innerHTML = PHASES.map(p => {
+    const w = (d0(p.end) - d0(p.start) + DAY_MS) / total * 100;
+    return `<div class="seg${p.id === cur ? ' cur' : ''}${p.id === viewPhase && p.id !== cur ? ' view' : ''}" style="flex:${w};background:${p.color}" onclick="setPhase('${p.id}')"></div>`;
+  }).join('') + `<div class="marker" style="left:${Math.min(100, Math.max(0, (today() - first) / total * 100))}%"></div>`;
+  document.getElementById('segLabels').innerHTML = PHASES.map(p => {
+    const w = (d0(p.end) - d0(p.start) + DAY_MS) / total * 100;
+    return `<div class="seg-label${p.id === cur ? ' cur' : ''}" style="flex:${w}" onclick="setPhase('${p.id}')">${p.short}</div>`;
   }).join('');
 }
 
-function startCounter(id) { lsSet('rh_c_' + id, isoToday()); renderCounters(); showToast('Comptador iniciat. Som-hi!'); }
-function setCounterDate(id, val) {
-  if (!val) return;
-  if (d0(val) > today()) val = isoToday();
-  lsSet('rh_c_' + id, val);
-  renderCounters();
+// ---------- Setmana ----------
+function weekInfo(p) {
+  const t = today(), s = d0(p.start), e = d0(p.end);
+  if (t < s || t > e) return null;
+  const w = Math.floor((t - s) / DAY_MS / 7) + 1;
+  const total = Math.ceil((e - s + DAY_MS) / DAY_MS / 7);
+  return { w, total, deload: p.id !== 'afin' && w % 4 === 0 };
 }
-const armed = {};
-function resetCounter(id) {
-  const btn = document.getElementById('reset-' + id);
-  if (!armed[id]) {
-    armed[id] = true;
-    btn.textContent = 'Segur?';
-    btn.classList.add('armed');
-    setTimeout(() => { armed[id] = false; const b = document.getElementById('reset-' + id); if (b) { b.textContent = 'Reinicia'; b.classList.remove('armed'); } }, 3000);
+
+function renderWeek() {
+  const p = phaseById(viewPhase);
+  const wi = weekInfo(p);
+  document.getElementById('weekTitle').innerHTML = wi
+    ? `Setmana ${wi.w} <span>de ${wi.total}</span>`
+    : `${p.short} <span>· ${fmtShort(p.start)}</span>`;
+
+  document.getElementById('switch').innerHTML = p.minima ? `
+    <button class="${mode === 'completa' ? 'on' : ''}" onclick="setMode('completa')">Completa</button>
+    <button class="${mode === 'minima' ? 'on' : ''}" onclick="setMode('minima')">Mínima</button>` : '';
+
+  const isCur = viewPhase === currentPhaseId();
+  document.getElementById('strip').innerHTML = DAY_IDS.map((id, i) => {
+    const s = sessionAt(p, i);
+    const t = s ? T[s.type] : T.REST;
+    const items = allItems(s);
+    const complete = isCur && items.length && doneCount(i, s) === items.length;
+    const cls = ['dayb', !s || s.type === 'REST' ? 'free' : '', isCur && i === todayIdx ? 'today' : '', i === selIdx ? 'sel' : ''].join(' ');
+    return `<button class="${cls}" onclick="setDay(${i})">
+      ${complete ? '<span class="tick">✓</span>' : ''}
+      <span class="ic">${t.icon}</span>
+      <span class="dl">${DAY_SHORT[i]}</span>
+      <span class="dot" style="background:${s && s.type !== 'REST' ? t.color : 'transparent'}"></span>
+    </button>`;
+  }).join('');
+
+  let notes = '';
+  if (!isCur) notes += `<div class="viewing"><span>Estàs mirant la fase <b>${p.short}</b> (${fmtShort(p.start)} – ${fmtShort(p.end)}).</span><button onclick="setPhase('${currentPhaseId()}')">Tornar a avui</button></div>`;
+  if (isCur && wi && wi.deload) notes += `<div class="deload">🔄 <b>Setmana de descàrrega:</b> fes el mateix amb un 30–40% menys de volum.</div>`;
+  if (isCur && wi && p.id === 'afin') notes += `<div class="deload">🏁 <b>Afinament, setmana ${wi.w}:</b> volum ${['−30%','−50%','−70%'][Math.min(wi.w,3)-1]}.</div>`;
+  document.getElementById('notices').innerHTML = notes;
+}
+
+// ---------- Sessió ----------
+function renderSession() {
+  const p = phaseById(viewPhase);
+  const s = sessionAt(p, selIdx);
+  const isCur = viewPhase === currentPhaseId();
+  const when = isCur ? (selIdx === todayIdx ? 'Avui · ' + DAY_LONG[selIdx] : DAY_LONG[selIdx]) : DAY_LONG[selIdx] + ' · ' + p.short;
+  const el = document.getElementById('session');
+
+  if (!s || s.type === 'REST') {
+    el.innerHTML = `
+      <div class="hero" style="background:#8f8f88">
+        <div class="when">${when}</div>
+        <h2>${s ? s.title : 'Dia lliure'}</h2>
+        <div class="big-ic">😴</div>
+        <div class="hint">${s ? s.hint : (mode === 'minima' ? 'Setmana mínima: avui no toca res. Si tens temps i ganes, camina una estona.' : 'Descansa.')}</div>
+      </div>`;
     return;
   }
-  armed[id] = false;
-  const start = lsGet('rh_c_' + id, null);
-  if (start) lsSet('rh_cbest_' + id, String(Math.max(bestOf(id), counterDays(start))));
-  lsSet('rh_c_' + id, isoToday());
-  renderCounters();
-  showToast('Reiniciat. Comença de nou avui.');
+
+  const t = T[s.type];
+  const items = allItems(s);
+  const done = isCur ? doneCount(selIdx, s) : 0;
+  const pct = items.length ? Math.round(done / items.length * 100) : 0;
+
+  const rows = s.blocks.map(b => `
+    ${b.label ? `<div class="blabel">${b.label}</div>` : ''}
+    ${b.items.map(ex => rowHTML(ex, isCur, b.label === 'Cardio' ? T.RUN.color : t.color)).join('')}
+  `).join('');
+
+  el.innerHTML = `
+    <div class="hero" style="background:${t.color}">
+      <div class="when">${when} · ${t.name}</div>
+      <h2>${s.title}</h2>
+      <div class="big-ic">${t.icon}</div>
+      ${s.hint ? `<div class="hint">${s.hint}</div>` : ''}
+      ${isCur ? `<div class="progress"><div class="track"><div class="fill" style="width:${pct}%"></div></div><div class="txt">${done}/${items.length}</div></div>` : ''}
+    </div>
+    <div class="list">${rows}</div>`;
 }
 
-function renderAll() { renderHeader(); renderCounters(); renderPhases(); renderModes(); renderTabs(); renderContent(); }
-
-function setPhase(id) { activePhase = id; lsSet('rh_phase', id); activeDay = null; renderAll(); }
-function setMode(m) { mode = m; lsSet('rh_mode', m); activeDay = null; renderAll(); }
-function setDay(id) { activeDay = id; renderTabs(); renderContent(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-
-function renderHistory(exId, weights) {
-  const hist = document.getElementById('hist-' + exId);
-  if (!hist) return;
-  hist.innerHTML = weights.map((w, i) => `
-    <span class="weight-entry">
-      <span class="date">${formatDate(w.date)}</span>
-      <span>${w.value}</span>
-      <button class="del" onclick="deleteWeight('${exId}', ${i})" title="Eliminar">×</button>
-    </span>`).join('');
+function specOf(ex) {
+  const parts = [];
+  if (ex.sets !== '—') parts.push(`${ex.sets} × ${ex.reps}`); else parts.push(ex.reps);
+  if (ex.rest !== '—') parts.push(`desc. ${ex.rest}`);
+  return parts.join(' · ');
 }
 
-function saveWeight(exId) {
-  const inp = document.getElementById('inp-' + exId);
-  const btn = document.getElementById('btn-' + exId);
-  const val = inp.value.trim();
-  if (!val) return;
-  const weights = getWeights(exId);
-  weights.unshift({ value: val, date: new Date().toISOString() });
-  if (weights.length > 10) weights.pop();
-  saveWeights(exId, weights);
-  inp.value = '';
-  btn.textContent = '✓';
-  btn.classList.add('saved');
-  showToast('Desat: ' + val);
-  renderHistory(exId, weights);
-  setTimeout(() => { btn.textContent = 'Desa'; btn.classList.remove('saved'); }, 1500);
+function rowHTML(ex, isCur, color) {
+  const on = isCur && isDone(selIdx, ex.id);
+  const open = openRows.has(ex.id);
+  const log = ex.log ? getLog(ex.id) : [];
+  const gym = ex.sets !== '—';
+  return `
+    <div class="row${on ? ' done' : ''}${open ? ' open' : ''}" onclick="toggleRow('${ex.id}')">
+      ${isCur ? `<button class="check${on ? ' on' : ''}" style="${on ? `background:${color};border-color:${color}` : ''}" onclick="event.stopPropagation();toggleDone('${ex.id}')" aria-label="Fet">✓</button>` : ''}
+      <div class="row-main">
+        <div class="row-name">${ex.name}${ex.priority ? '<span class="star">★</span>' : ''}</div>
+        <div class="row-spec">${specOf(ex)}${log.length ? ` · <span style="color:#444">${log[0].value}</span>` : ''}</div>
+      </div>
+      <span class="chev">›</span>
+    </div>
+    <div class="detail">
+      <p>${ex.note}</p>
+      ${ex.log ? `
+        <div class="log">
+          <input id="inp-${ex.id}" type="text" placeholder="${gym ? 'Pes: 40kg, 2×20kg…' : 'Temps, D+, sensacions…'}" autocomplete="off" onkeydown="if(event.key==='Enter')saveLog('${ex.id}')">
+          <button onclick="saveLog('${ex.id}')">Desa</button>
+        </div>
+        <div class="hist">${log.map((w, i) => `<span><i>${fmtDM(w.date)}</i>${w.value}<button onclick="delLog('${ex.id}',${i})">×</button></span>`).join('')}</div>` : ''}
+    </div>`;
 }
 
-function deleteWeight(exId, index) {
-  const weights = getWeights(exId);
-  weights.splice(index, 1);
-  saveWeights(exId, weights);
-  renderHistory(exId, weights);
+// ---------- Informació plegada ----------
+function renderInfo() {
+  const p = phaseById(viewPhase);
+  document.getElementById('info').innerHTML = `
+    <details>
+      <summary>📋 Fase ${p.short}</summary>
+      <div class="dbody">
+        <div class="stats">
+          <div class="stat"><div class="v">${p.hours}</div><div class="k">hores/setmana</div></div>
+          <div class="stat"><div class="v">${p.dplus}</div><div class="k">desnivell</div></div>
+          <div class="stat"><div class="v">${p.long}</div><div class="k">sortida llarga</div></div>
+        </div>
+        <p>${p.focus}</p>
+        <p style="margin-top:8px">${p.note}</p>
+      </div>
+    </details>
+    <details>
+      <summary>🫀 Zones d'intensitat</summary>
+      <div class="dbody">
+        ${ZONES.map(z => `<div class="zone"><span class="z">${z[0]}</span><span>${z[1]}</span><span class="p">${z[2]}</span></div>`).join('')}
+        <p style="margin-top:8px;font-size:12px;color:#999">% de la FC de llindar: la mitjana dels últims 20' d'un test de 30' a tope en pujada.</p>
+      </div>
+    </details>
+    <details>
+      <summary>⭐ Regles d'or</summary>
+      <div class="dbody">${RULES.map(r => `<div class="rule"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>
+    </details>`;
 }
 
-document.addEventListener('keydown', function(e) {
-  if (e.key === 'Enter' && e.target.classList.contains('weight-input')) {
-    saveWeight(e.target.id.replace('inp-', ''));
+// ---------- Accions ----------
+function renderAll() { renderHeader(); renderWeek(); renderSession(); renderInfo(); }
+function setPhase(id) { viewPhase = id; selIdx = todayIdx; openRows.clear(); renderAll(); }
+function setMode(m) { mode = m; lsSet('rh_mode', m); renderAll(); }
+function setDay(i) { selIdx = i; openRows.clear(); renderWeek(); renderSession(); }
+function toggleRow(id) { openRows.has(id) ? openRows.delete(id) : openRows.add(id); renderSession(); }
+function toggleDone(id) {
+  const k = doneKey(selIdx, id);
+  if (lsGet(k, null) === '1') lsDel(k); else lsSet(k, '1');
+  renderWeek(); renderSession();
+  const s = sessionAt(phaseById(viewPhase), selIdx);
+  if (s && doneCount(selIdx, s) === allItems(s).length) toast('Sessió completada! 💪');
+}
+function saveLog(id) {
+  const inp = document.getElementById('inp-' + id);
+  const val = inp.value.trim(); if (!val) return;
+  const arr = getLog(id); arr.unshift({ value: val, date: new Date().toISOString() });
+  if (arr.length > 10) arr.pop();
+  setLog(id, arr); toast('Desat: ' + val);
+  openRows.add(id); renderSession();
+}
+function delLog(id, i) { const arr = getLog(id); arr.splice(i, 1); setLog(id, arr); renderSession(); }
+
+// ---------- Comptadors ----------
+function counterDays(start) { return Math.max(0, Math.round((today() - d0(start)) / DAY_MS)); }
+function bestOf(id) { return parseInt(lsGet('rh_cbest_' + id, '0'), 10) || 0; }
+let sheetId = null, armed = false;
+
+function openSheet(id) { sheetId = id; armed = false; renderSheet(); document.getElementById('sheet').classList.add('show'); document.getElementById('sheetBg').classList.add('show'); }
+function closeSheet() { document.getElementById('sheet').classList.remove('show'); document.getElementById('sheetBg').classList.remove('show'); }
+
+function renderSheet() {
+  const c = COUNTERS.find(x => x.id === sheetId);
+  const start = lsGet('rh_c_' + c.id, null);
+  const el = document.getElementById('sheet');
+  if (!start) {
+    el.innerHTML = `
+      <h3>${c.icon} ${c.label}</h3>
+      <div class="meta" style="margin-top:8px">Comença avui o tria el dia en què ho vas deixar.</div>
+      <label>Data d'inici</label>
+      <input type="date" id="cDate" max="${iso(today())}" value="${iso(today())}">
+      <div class="btns"><button class="b-sec" onclick="closeSheet()">Tanca</button><button class="b-main" onclick="startCounter()">Comença</button></div>`;
+    return;
   }
-});
+  const n = counterDays(start);
+  const best = Math.max(bestOf(c.id), n);
+  const next = MILESTONES.find(m => m > n);
+  el.innerHTML = `
+    <h3>${c.icon} ${c.label}</h3>
+    <div class="num">${n}<small>${n === 1 ? 'dia' : 'dies'}</small></div>
+    <div class="meta">${next ? `Propera fita: <b>${next} dies</b> (en falten ${next - n})` : '<b>Increïble ratxa!</b>'}${best > n ? `<br>Millor ratxa: ${best} dies` : ''}</div>
+    <label>Data d'inici</label>
+    <input type="date" id="cDate" max="${iso(today())}" value="${start}" onchange="changeDate(this.value)">
+    <div class="btns"><button class="b-sec${armed ? ' armed' : ''}" id="resetBtn" onclick="resetCounter()">${armed ? 'Segur? Toca de nou' : 'Reinicia'}</button><button class="b-main" onclick="closeSheet()">Fet</button></div>`;
+}
+function startCounter() {
+  let val = document.getElementById('cDate').value || iso(today());
+  if (d0(val) > today()) val = iso(today());
+  lsSet('rh_c_' + sheetId, val); renderSheet(); renderHeader(); toast('Comptador en marxa. Som-hi!');
+}
+function changeDate(val) { if (!val) return; if (d0(val) > today()) val = iso(today()); lsSet('rh_c_' + sheetId, val); renderSheet(); renderHeader(); }
+function resetCounter() {
+  if (!armed) { armed = true; renderSheet(); setTimeout(() => { if (armed) { armed = false; renderSheet(); } }, 3000); return; }
+  armed = false;
+  const start = lsGet('rh_c_' + sheetId, null);
+  if (start) lsSet('rh_cbest_' + sheetId, String(Math.max(bestOf(sheetId), counterDays(start))));
+  lsSet('rh_c_' + sheetId, iso(today()));
+  renderSheet(); renderHeader(); toast('Reiniciat. Comença de nou avui.');
+}
 
 renderAll();
 </script>
