@@ -163,7 +163,86 @@
   .weigh { margin-top: 10px; background: #f3f0ff; color: #4c1d95; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .weigh button { border: none; background: #4c1d95; color: #fff; border-radius: 14px; padding: 4px 10px; font-size: 11px; cursor: pointer; white-space: nowrap; }
 
-  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 300; }
+  /* ---------- Navegació de setmanes i objectius ---------- */
+  .week-title { display: flex; align-items: center; gap: 6px; }
+  .week-title .wt { line-height: 1.2; }
+  .week-title small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+  .nav { border: none; background: #e6e5df; width: 28px; height: 28px; border-radius: 50%; font-size: 16px; color: #555; cursor: pointer; flex-shrink: 0; }
+  .dayb.adj::after { content: "🔁"; position: absolute; top: 2px; left: 4px; font-size: 8px; }
+  .evmark { position: absolute; top: -3px; width: 8px; height: 14px; border-radius: 3px; transform: translateX(-4px); border: 1.5px solid #141414; }
+  .nextev { width: 100%; margin-top: 10px; border: none; background: var(--card); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; }
+  .nextev .nb { color: #fff; border-radius: 10px; min-width: 50px; padding: 6px 4px; text-align: center; font-family: 'DM Serif Display', serif; font-size: 22px; line-height: 1; }
+  .nextev .nb small { display: block; font-family: 'DM Mono', monospace; font-size: 9px; opacity: 0.85; margin-top: 2px; }
+  .nextev .nt { flex: 1; font-size: 12.5px; color: #777; line-height: 1.4; }
+  .nextev .nt b { color: var(--dark); font-size: 14px; }
+  .nextev .nc { font-size: 20px; }
+  .adjchip { margin-top: 10px; background: rgba(255,255,255,0.2); border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.4; }
+  .editev { width: 100%; margin-top: 10px; border: none; background: var(--card); border-radius: 12px; padding: 12px; font-size: 13px; color: #555; cursor: pointer; }
+
+  .calhead { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+  .calhead span { font-weight: 700; font-size: 15px; text-transform: capitalize; }
+  .calhead button { border: none; background: #efeee9; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+  .calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; }
+  .cdow { font-family: 'DM Mono', monospace; font-size: 10px; color: #aaa; text-align: center; padding-bottom: 2px; }
+  .cday { position: relative; border: none; background: var(--soft); border-radius: 9px; aspect-ratio: 1; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .cday .phl { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 3px; border-radius: 2px; background: var(--ph); opacity: 0.45; }
+  .cday.has { background: var(--ev); color: #fff; font-weight: 700; }
+  .cday.has .phl { display: none; }
+  .cday.today { box-shadow: inset 0 0 0 2px var(--dark); }
+  .cday.sel { outline: 2.5px solid var(--dark); outline-offset: 1px; }
+  .evform { margin-top: 16px; background: var(--soft); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .evtitle { font-size: 12px; font-weight: 700; color: #555; }
+  .evform input, .evform textarea { width: 100%; padding: 10px 12px; border: 1px solid #e4e3de; border-radius: 10px; font-size: 14px; background: #fff; font-family: inherit; resize: none; }
+  .evrow { display: flex; gap: 8px; }
+  .prios { display: flex; flex-direction: column; gap: 5px; }
+  .prio { border: 1.5px solid #e4e3de; background: #fff; border-radius: 10px; padding: 8px 10px; text-align: left; font-size: 12.5px; color: #555; cursor: pointer; }
+  .prio b { display: inline-block; width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 6px; background: var(--c); color: #fff; margin-right: 6px; }
+  .prio.on { border-color: var(--c); color: var(--dark); font-weight: 700; }
+  .evform .btns { margin-top: 4px; }
+  .linkbtn { border: none; background: none; color: #555; font-size: 13px; padding: 4px; cursor: pointer; text-decoration: underline; }
+  .evlist { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+  .evitem { border: none; background: var(--soft); border-radius: 10px; padding: 10px; display: flex; gap: 10px; align-items: center; text-align: left; cursor: pointer; }
+  .evitem .pb { width: 26px; height: 26px; border-radius: 7px; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+  .evitem .et { flex: 1; font-size: 12px; color: #777; line-height: 1.4; }
+  .evitem .et b { color: var(--dark); font-size: 13.5px; }
+  .evitem .ed { font-family: 'DM Mono', monospace; font-size: 10.5px; color: #999; white-space: nowrap; }
+
+  /* ---------- Mode entrenament ---------- */
+  .startwo { margin-top: 14px; width: 100%; border: none; background: #fff; border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .wo { position: fixed; inset: 0; background: #111; color: #fff; z-index: 400; display: none; flex-direction: column; padding: calc(14px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; }
+  .wo.show { display: flex; }
+  .wo-top { display: flex; align-items: center; gap: 12px; }
+  .wo-x { border: none; background: #262626; color: #ccc; width: 36px; height: 36px; border-radius: 50%; font-size: 15px; cursor: pointer; flex-shrink: 0; }
+  .wo-prog { flex: 1; height: 6px; background: #2a2a2a; border-radius: 3px; overflow: hidden; }
+  .wo-prog div { height: 100%; border-radius: 3px; transition: width 0.3s; }
+  .wo-el { font-family: 'DM Mono', monospace; font-size: 13px; color: #999; min-width: 44px; text-align: right; }
+  .wo-body { flex: 1; display: flex; flex-direction: column; padding-top: 28px; }
+  .wo-body.center { align-items: center; text-align: center; justify-content: center; padding-top: 0; }
+  .wo-label { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; color: #888; text-transform: uppercase; }
+  .wo-h { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 34px; line-height: 1.1; margin-top: 8px; }
+  .wo-dots { display: flex; gap: 6px; margin-top: 16px; }
+  .wo-dots span { width: 26px; height: 8px; border-radius: 4px; background: #333; }
+  .wo-dots span.now { opacity: 0.5; }
+  .wo-target { display: flex; gap: 10px; margin-top: 18px; }
+  .wo-target div { flex: 1; background: #1e1e1e; border-radius: 14px; padding: 14px 10px; text-align: center; }
+  .wo-target b { display: block; font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 30px; line-height: 1; }
+  .wo-target small { display: block; font-family: 'DM Mono', monospace; font-size: 10px; color: #888; margin-top: 6px; }
+  .wo-p { font-size: 14px; color: #aaa; line-height: 1.5; margin-top: 16px; }
+  .wo-wl { font-size: 12px; color: #888; margin-top: 18px; }
+  .wo-wl span { color: #666; }
+  .wo-in { margin-top: 6px; background: #1e1e1e; border: 1px solid #333; color: #fff; border-radius: 12px; padding: 13px 14px; font-family: 'DM Mono', monospace; font-size: 17px; outline: none; }
+  .wo-actions { margin-top: auto; padding-top: 22px; display: flex; flex-direction: column; gap: 8px; }
+  .wo-main { width: 100%; border: none; color: #fff; border-radius: 16px; padding: 18px; font-size: 18px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+  .wo-sec { width: 100%; border: none; background: none; color: #777; padding: 10px; font-size: 13px; cursor: pointer; }
+  .wo-next { text-align: center; font-size: 12px; color: #666; margin-top: 4px; }
+  .wo-ring { position: relative; width: 240px; height: 240px; margin-top: 24px; }
+  .wo-ring svg { width: 100%; height: 100%; }
+  .wo-time { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'DM Mono', monospace; font-size: 56px; font-weight: 500; }
+  .wo-adj { display: flex; gap: 10px; margin-top: 18px; width: 100%; }
+  .wo-adj button { flex: 1; border: none; background: #262626; color: #ddd; border-radius: 12px; padding: 13px; font-size: 15px; cursor: pointer; }
+  .wo-big { font-size: 72px; }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
@@ -196,6 +275,7 @@
 
 <div class="sheet-bg" id="sheetBg" onclick="closeSheet()"></div>
 <div class="sheet" id="sheet"></div>
+<div class="wo" id="wo"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -208,6 +288,7 @@ const T = {
   RUN:  { name:"Running",      icon:"🏃", color:"var(--run)", bg:"var(--run-bg)" },
   MNT:  { name:"Muntanya",     icon:"⛰️", color:"var(--mnt)", bg:"var(--mnt-bg)" },
   REST: { name:"Descans",      icon:"😴", color:"var(--rest)", bg:"var(--rest-bg)" },
+  EVT:  { name:"Objectiu",     icon:"🏁", color:"#7c3aed",    bg:"#f3f0ff" },
 };
 
 // ---------- Exercicis (els ids antics es mantenen per conservar l'historial) ----------
@@ -413,22 +494,94 @@ function toast(msg) {
 
 // ---------- Estat ----------
 const todayIdx = (today().getDay() + 6) % 7;
-const monday = new Date(today().getTime() - todayIdx * DAY_MS);
-function currentPhaseId() { const t = today(); for (const p of PHASES) if (t <= d0(p.end)) return p.id; return PHASES[PHASES.length-1].id; }
-
-let viewPhase = currentPhaseId();
+const thisMonday = new Date(today().getTime() - todayIdx * DAY_MS);
+let weekOffset = 0;
 let mode = lsGet('rh_mode', 'completa');
 let selIdx = todayIdx;
 const openRows = new Set();
 
-const phaseById = id => PHASES.find(p => p.id === id);
+function mondayOf(off = weekOffset) { return new Date(thisMonday.getTime() + off * 7 * DAY_MS); }
+function dateOfIdx(idx) { return iso(new Date(mondayOf().getTime() + idx * DAY_MS)); }
+function phaseForDate(d) { for (const p of PHASES) if (d <= d0(p.end)) return p; return PHASES[PHASES.length-1]; }
+function currentPhaseId() { return phaseForDate(today()).id; }
+function weekPhase() { return phaseForDate(new Date(mondayOf().getTime() + 3 * DAY_MS)); }
 function planFor(p) { return (mode === 'minima' && p.minima) ? p.minima : p.completa; }
 function sessionAt(p, idx) { return planFor(p).find(d => d.id === DAY_IDS[idx]) || null; }
-function dateOfIdx(idx) { return iso(new Date(monday.getTime() + idx * DAY_MS)); }
 function doneKey(idx, exId) { return `rh_done_${dateOfIdx(idx)}_${exId}`; }
 function isDone(idx, exId) { return lsGet(doneKey(idx, exId), null) === '1'; }
 function allItems(s) { return s ? s.blocks.flatMap(b => b.items) : []; }
 function doneCount(idx, s) { return allItems(s).filter(ex => isDone(idx, ex.id)).length; }
+
+// ---------- Objectius (calendari) ----------
+const PRIO = {
+  A: { name:"Objectiu principal",   short:"A", color:"#c2410c" },
+  B: { name:"Cursa de preparació",  short:"B", color:"#7c3aed" },
+  C: { name:"Sortida o entrenament", short:"C", color:"#0d9488" },
+};
+const EVENT_SEED = [
+  { id:"crematorrons", name:"Crematorrons", date:"2026-12-27", km:34, dplus:null, prio:"B", note:"Del Pla fins a la Mora, bastant planera. Fes-la en Z2, com una sortida llarga: és la llarga de la setmana." },
+  { id:"matxicots", name:"Rialp Matxicots · Trail 60K", date:"2027-09-18", km:60, dplus:5000, prio:"A", note:"L'objectiu de l'any." },
+];
+function getEvents() {
+  const raw = lsGet('rh_events', null);
+  if (raw === null) { setEvents(EVENT_SEED); return EVENT_SEED.slice(); }
+  try { return JSON.parse(raw).sort((a, b) => a.date < b.date ? -1 : 1); } catch { return []; }
+}
+function setEvents(arr) { lsSet('rh_events', JSON.stringify(arr)); }
+function evSpec(e) { return [e.km ? `${String(e.km).replace('.', ',')} km` : '', e.dplus ? `${e.dplus.toLocaleString('ca-ES')} m+` : ''].filter(Boolean).join(' · '); }
+function daysTo(dateIso) { return Math.round((d0(dateIso) - today()) / DAY_MS); }
+function inDays(n) { return n === 0 ? 'avui' : n === 1 ? 'demà' : n < 0 ? `fa ${-n} dies` : `d'aquí ${n} dies`; }
+const isBig = e => e.prio === 'A' || (e.km || 0) >= 20 || (e.dplus || 0) >= 1000;
+
+// Aplica els objectius al pla: el dia de l'objectiu, el dia abans, el dia després,
+// la llarga de la setmana i la setmana prèvia a un objectiu A.
+function effectiveSession(idx) {
+  const p = weekPhase();
+  const base = sessionAt(p, idx);
+  const dIso = dateOfIdx(idx), dt = d0(dIso);
+  const evs = getEvents();
+  const diff = e => Math.round((d0(e.date) - dt) / DAY_MS);
+
+  const ev = evs.find(e => e.date === dIso);
+  if (ev) return {
+    id: DAY_IDS[idx], title: ev.name, type: "EVT", color: PRIO[ev.prio].color, ev,
+    hint: ev.note || PRIO[ev.prio].name,
+    blocks: [{ items: [ run('evt-' + ev.id, ev.name, evSpec(ev) || 'Objectiu', "Apunta el temps i com t'has trobat.", { priority:true }) ] }],
+  };
+
+  const before = evs.find(e => diff(e) === 1);
+  if (before && base && base.type !== 'REST') return {
+    id: base.id, title: "Activació", type: "RUN",
+    adj: `Demà: ${before.name}. Avui, sessió curta per arribar-hi fresc.`,
+    blocks: [{ items: [ run('activacio', 'Rodatge Z1 + 4 progressius', '25–30 min', 'Cames àgils. Res de força ni de qualitat.', { priority:true }) ] }],
+  };
+
+  const after = evs.find(e => diff(e) === -1 && isBig(e));
+  if (after) return {
+    id: DAY_IDS[idx], title: "Recuperació", type: "REST",
+    hint: `Ahir: ${after.name}. Descansa, o camina o fes bici molt suau 30–45 min. Força i qualitat, a partir de demà.`,
+    blocks: [],
+  };
+
+  if (!base) return null;
+
+  // A: la setmana abans d'un objectiu principal, -40% (fora de la fase d'afinament)
+  const preA = evs.find(e => e.prio === 'A' && diff(e) > 1 && diff(e) <= 8 && p.id !== 'afin');
+  if (preA && base.type !== 'REST')
+    return { ...base, adj: `Setmana prèvia a ${preA.name}: fes un 40% menys de volum i manté una mica d'intensitat.` };
+
+  // Si aquesta setmana hi ha un objectiu llarg, la sortida llarga passa a ser suau i curta
+  if (base.type === 'MNT') {
+    const mon = mondayOf(), sun = new Date(mon.getTime() + 6 * DAY_MS);
+    const wk = evs.find(e => isBig(e) && d0(e.date) >= mon && d0(e.date) <= sun);
+    if (wk) return {
+      id: base.id, title: "Sortida suau", type: "RUN",
+      adj: `Aquesta setmana la llarga és ${wk.name}.`,
+      blocks: [{ items: [ run('suau-substitut', 'Rodatge o caminada suau', '45–60 min', 'Z1–Z2, sense desnivell fort.') ] }],
+    };
+  }
+  return base;
+}
 
 // ---------- Capçalera ----------
 function renderHeader() {
@@ -448,11 +601,15 @@ function renderHeader() {
 
   const first = d0(PHASES[0].start), last = d0(PHASES[PHASES.length-1].end);
   const total = last - first;
-  const cur = currentPhaseId();
+  const cur = currentPhaseId(), view = weekPhase().id;
+  const pos = t => Math.min(100, Math.max(0, (t - first) / total * 100));
   document.getElementById('bar').innerHTML = PHASES.map(p => {
     const w = (d0(p.end) - d0(p.start) + DAY_MS) / total * 100;
-    return `<div class="seg${p.id === cur ? ' cur' : ''}${p.id === viewPhase && p.id !== cur ? ' view' : ''}" style="flex:${w};background:${p.color}" onclick="setPhase('${p.id}')"></div>`;
-  }).join('') + `<div class="marker" style="left:${Math.min(100, Math.max(0, (today() - first) / total * 100))}%"></div>`;
+    return `<div class="seg${p.id === cur ? ' cur' : ''}${p.id === view && p.id !== cur ? ' view' : ''}" style="flex:${w};background:${p.color}" onclick="setPhase('${p.id}')"></div>`;
+  }).join('')
+    + getEvents().filter(e => d0(e.date) >= first && d0(e.date) <= last).map(e =>
+        `<div class="evmark" title="${e.name}" style="left:${pos(d0(e.date))}%;background:${PRIO[e.prio].color}"></div>`).join('')
+    + `<div class="marker" style="left:${pos(today())}%"></div>`;
   document.getElementById('segLabels').innerHTML = PHASES.map(p => {
     const w = (d0(p.end) - d0(p.start) + DAY_MS) / total * 100;
     return `<div class="seg-label${p.id === cur ? ' cur' : ''}" style="flex:${w}" onclick="setPhase('${p.id}')">${p.short}</div>`;
@@ -461,7 +618,7 @@ function renderHeader() {
 
 // ---------- Setmana ----------
 function weekInfo(p) {
-  const t = today(), s = d0(p.start), e = d0(p.end);
+  const t = new Date(mondayOf().getTime() + 3 * DAY_MS), s = d0(p.start), e = d0(p.end);
   if (t < s || t > e) return null;
   const w = Math.floor((t - s) / DAY_MS / 7) + 1;
   const total = Math.ceil((e - s + DAY_MS) / DAY_MS / 7);
@@ -469,46 +626,60 @@ function weekInfo(p) {
 }
 
 function renderWeek() {
-  const p = phaseById(viewPhase);
+  const p = weekPhase();
   const wi = weekInfo(p);
-  document.getElementById('weekTitle').innerHTML = wi
-    ? `Setmana ${wi.w} <span>de ${wi.total}</span>`
-    : `${p.short} <span>· ${fmtShort(p.start)}</span>`;
+  const mon = mondayOf(), sun = new Date(mon.getTime() + 6 * DAY_MS);
+  const range = `${mon.getDate()}–${sun.toLocaleDateString('ca-ES', { day:'numeric', month:'short' })}`;
+  document.getElementById('weekTitle').innerHTML = `
+    <button class="nav" onclick="shiftWeek(-1)" aria-label="Setmana anterior">‹</button>
+    <div class="wt"><div>${wi ? `Setmana ${wi.w} <span>de ${wi.total} · ${p.short}</span>` : p.short}</div><small>${weekOffset === 0 ? 'Aquesta setmana · ' : ''}${range}</small></div>
+    <button class="nav" onclick="shiftWeek(1)" aria-label="Setmana següent">›</button>`;
 
   document.getElementById('switch').innerHTML = p.minima ? `
     <button class="${mode === 'completa' ? 'on' : ''}" onclick="setMode('completa')">Completa</button>
     <button class="${mode === 'minima' ? 'on' : ''}" onclick="setMode('minima')">Mínima</button>` : '';
 
-  const isCur = viewPhase === currentPhaseId();
   document.getElementById('strip').innerHTML = DAY_IDS.map((id, i) => {
-    const s = sessionAt(p, i);
+    const s = effectiveSession(i);
     const t = s ? T[s.type] : T.REST;
+    const color = s && s.color ? s.color : t.color;
     const items = allItems(s);
-    const complete = isCur && items.length && doneCount(i, s) === items.length;
-    const cls = ['dayb', !s || s.type === 'REST' ? 'free' : '', isCur && i === todayIdx ? 'today' : '', i === selIdx ? 'sel' : ''].join(' ');
+    const complete = items.length && doneCount(i, s) === items.length;
+    const isToday = weekOffset === 0 && i === todayIdx;
+    const cls = ['dayb', !s || s.type === 'REST' ? 'free' : '', isToday ? 'today' : '', i === selIdx ? 'sel' : '', s && s.adj ? 'adj' : ''].join(' ');
     return `<button class="${cls}" onclick="setDay(${i})">
       ${complete ? '<span class="tick">✓</span>' : ''}
       <span class="ic">${t.icon}</span>
       <span class="dl">${DAY_SHORT[i]}</span>
-      <span class="dot" style="background:${s && s.type !== 'REST' ? t.color : 'transparent'}"></span>
+      <span class="dot" style="background:${s && s.type !== 'REST' ? color : 'transparent'}"></span>
     </button>`;
   }).join('');
 
   let notes = '';
-  if (todayIdx === weighDay() && !getBW().some(e => e.date === iso(today())))
+  if (weekOffset === 0 && todayIdx === weighDay() && !getBW().some(e => e.date === iso(today())))
     notes += `<div class="weigh"><span>⚖️ <b>Avui toca pesar-te.</b> Millor en dejú, després del lavabo.</span><button onclick="openWeight()">Apunta</button></div>`;
-  if (!isCur) notes += `<div class="viewing"><span>Estàs mirant la fase <b>${p.short}</b> (${fmtShort(p.start)} – ${fmtShort(p.end)}).</span><button onclick="setPhase('${currentPhaseId()}')">Tornar a avui</button></div>`;
-  if (isCur && wi && wi.deload) notes += `<div class="deload">🔄 <b>Setmana de descàrrega:</b> fes el mateix amb un 30–40% menys de volum.</div>`;
-  if (isCur && wi && p.id === 'afin') notes += `<div class="deload">🏁 <b>Afinament, setmana ${wi.w}:</b> volum ${['−30%','−50%','−70%'][Math.min(wi.w,3)-1]}.</div>`;
+  if (weekOffset !== 0) notes += `<div class="viewing"><span>Estàs mirant ${weekOffset > 0 ? 'una setmana futura' : 'una setmana passada'}.</span><button onclick="goToday()">Tornar a avui</button></div>`;
+  if (wi && wi.deload) notes += `<div class="deload">🔄 <b>Setmana de descàrrega:</b> fes el mateix amb un 30–40% menys de volum.</div>`;
+  if (wi && p.id === 'afin') notes += `<div class="deload">🏁 <b>Afinament, setmana ${wi.w}:</b> volum ${['−30%','−50%','−70%'][Math.min(wi.w,3)-1]}.</div>`;
+
+  const next = getEvents().find(e => daysTo(e.date) >= 0);
+  notes += next
+    ? `<button class="nextev" onclick="openCalendar('${next.date}')">
+         <span class="nb" style="background:${PRIO[next.prio].color}">${daysTo(next.date)}<small>${daysTo(next.date) === 1 ? 'dia' : 'dies'}</small></span>
+         <span class="nt"><b>${next.name}</b><br>${fmtShort(next.date)}${evSpec(next) ? ' · ' + evSpec(next) : ''}</span>
+         <span class="nc">📅</span>
+       </button>`
+    : `<button class="nextev" onclick="openCalendar()"><span class="nt"><b>📅 Calendari d'objectius</b><br>Afegeix curses i sortides</span></button>`;
   document.getElementById('notices').innerHTML = notes;
 }
 
 // ---------- Sessió ----------
 function renderSession() {
-  const p = phaseById(viewPhase);
-  const s = sessionAt(p, selIdx);
-  const isCur = viewPhase === currentPhaseId();
-  const when = isCur ? (selIdx === todayIdx ? 'Avui · ' + DAY_LONG[selIdx] : DAY_LONG[selIdx]) : DAY_LONG[selIdx] + ' · ' + p.short;
+  const p = weekPhase();
+  const s = effectiveSession(selIdx);
+  const isToday = weekOffset === 0 && selIdx === todayIdx;
+  const dIso = dateOfIdx(selIdx);
+  const when = (isToday ? 'Avui · ' : '') + DAY_LONG[selIdx] + ' ' + d0(dIso).getDate();
   const el = document.getElementById('session');
 
   if (!s || s.type === 'REST') {
@@ -523,24 +694,29 @@ function renderSession() {
   }
 
   const t = T[s.type];
+  const color = s.color || t.color;
   const items = allItems(s);
-  const done = isCur ? doneCount(selIdx, s) : 0;
+  const done = doneCount(selIdx, s);
   const pct = items.length ? Math.round(done / items.length * 100) : 0;
 
   const rows = s.blocks.map(b => `
     ${b.label ? `<div class="blabel">${b.label}</div>` : ''}
-    ${b.items.map(ex => rowHTML(ex, isCur, b.label === 'Cardio' ? T.RUN.color : t.color)).join('')}
+    ${b.items.map(ex => rowHTML(ex, b.label === 'Cardio' ? T.RUN.color : color)).join('')}
   `).join('');
 
   el.innerHTML = `
-    <div class="hero" style="background:${t.color}">
-      <div class="when">${when} · ${t.name}</div>
+    <div class="hero" style="background:${color}">
+      <div class="when">${when} · ${s.ev ? PRIO[s.ev.prio].name : t.name}</div>
       <h2>${s.title}</h2>
       <div class="big-ic">${t.icon}</div>
+      ${s.ev && evSpec(s.ev) ? `<div class="hint"><b>${evSpec(s.ev)}</b></div>` : ''}
       ${s.hint ? `<div class="hint">${s.hint}</div>` : ''}
-      ${isCur ? `<div class="progress"><div class="track"><div class="fill" style="width:${pct}%"></div></div><div class="txt">${done}/${items.length}</div></div>` : ''}
+      ${s.adj ? `<div class="adjchip">🔁 Ajustat: ${s.adj}</div>` : ''}
+      <div class="progress"><div class="track"><div class="fill" style="width:${pct}%"></div></div><div class="txt">${done}/${items.length}</div></div>
+      ${items.some(ex => ex.sets !== '—') ? `<button class="startwo" style="color:${color}" onclick="startWorkout()">▶ ${done && done < items.length ? 'Continua' : 'Comença'} l'entrenament</button>` : ''}
     </div>
-    <div class="list">${rows}</div>`;
+    <div class="list">${rows}</div>
+    ${s.ev ? `<button class="editev" onclick="openCalendar('${s.ev.date}')">Edita l'objectiu</button>` : ''}`;
 }
 
 function specOf(ex) {
@@ -550,14 +726,14 @@ function specOf(ex) {
   return parts.join(' · ');
 }
 
-function rowHTML(ex, isCur, color) {
-  const on = isCur && isDone(selIdx, ex.id);
+function rowHTML(ex, color) {
+  const on = isDone(selIdx, ex.id);
   const open = openRows.has(ex.id);
   const log = ex.log ? getLog(ex.id) : [];
   const gym = ex.sets !== '—';
   return `
     <div class="row${on ? ' done' : ''}${open ? ' open' : ''}" onclick="toggleRow('${ex.id}')">
-      ${isCur ? `<button class="check${on ? ' on' : ''}" style="${on ? `background:${color};border-color:${color}` : ''}" onclick="event.stopPropagation();toggleDone('${ex.id}')" aria-label="Fet">✓</button>` : ''}
+      <button class="check${on ? ' on' : ''}" style="${on ? `background:${color};border-color:${color}` : ''}" onclick="event.stopPropagation();toggleDone('${ex.id}')" aria-label="Fet">✓</button>
       <div class="row-main">
         <div class="row-name">${ex.name}${ex.priority ? '<span class="star">★</span>' : ''}</div>
         <div class="row-spec">${specOf(ex)}${log.length ? ` · <span style="color:#444">${log[0].value}</span>` : ''}</div>
@@ -577,7 +753,7 @@ function rowHTML(ex, isCur, color) {
 
 // ---------- Informació plegada ----------
 function renderInfo() {
-  const p = phaseById(viewPhase);
+  const p = weekPhase();
   document.getElementById('info').innerHTML = `
     <details>
       <summary>📋 Fase ${p.short}</summary>
@@ -606,7 +782,18 @@ function renderInfo() {
 
 // ---------- Accions ----------
 function renderAll() { renderHeader(); renderWeek(); renderSession(); renderInfo(); }
-function setPhase(id) { viewPhase = id; selIdx = todayIdx; openRows.clear(); renderAll(); }
+function setWeek(off, idx) { weekOffset = off; selIdx = idx; openRows.clear(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function shiftWeek(n) { setWeek(weekOffset + n, weekOffset + n === 0 ? todayIdx : 0); }
+function goToday() { setWeek(0, todayIdx); }
+function goToDate(dIso) {
+  const d = d0(dIso), di = (d.getDay() + 6) % 7;
+  const mon = new Date(d.getTime() - di * DAY_MS);
+  setWeek(Math.round((mon - thisMonday) / DAY_MS / 7), di);
+}
+function setPhase(id) {
+  const p = PHASES.find(x => x.id === id);
+  if (id === currentPhaseId()) goToday(); else goToDate(p.start);
+}
 function setMode(m) { mode = m; lsSet('rh_mode', m); renderAll(); }
 function setDay(i) { selIdx = i; openRows.clear(); renderWeek(); renderSession(); }
 function toggleRow(id) { openRows.has(id) ? openRows.delete(id) : openRows.add(id); renderSession(); }
@@ -614,7 +801,7 @@ function toggleDone(id) {
   const k = doneKey(selIdx, id);
   if (lsGet(k, null) === '1') lsDel(k); else lsSet(k, '1');
   renderWeek(); renderSession();
-  const s = sessionAt(phaseById(viewPhase), selIdx);
+  const s = effectiveSession(selIdx);
   if (s && doneCount(selIdx, s) === allItems(s).length) toast('Sessió completada! 💪');
 }
 function saveLog(id) {
@@ -626,6 +813,272 @@ function saveLog(id) {
   openRows.add(id); renderSession();
 }
 function delLog(id, i) { const arr = getLog(id); arr.splice(i, 1); setLog(id, arr); renderSession(); }
+
+// ---------- Calendari ----------
+let calMonth = null, calSel = null, evArmed = false;
+const MONTHS = ['gener','febrer','març','abril','maig','juny','juliol','agost','setembre','octubre','novembre','desembre'];
+
+function openCalendar(dIso) {
+  calSel = dIso || iso(today());
+  const d = d0(calSel); calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+  sheetId = '__cal'; evArmed = false;
+  renderCalendar();
+  document.getElementById('sheet').classList.add('show', 'tall');
+  document.getElementById('sheetBg').classList.add('show');
+}
+function calShift(n) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + n, 1); renderCalendar(); }
+function calPick(dIso) { calSel = dIso; evArmed = false; renderCalendar(); }
+
+function renderCalendar() {
+  const evs = getEvents();
+  const y = calMonth.getFullYear(), m = calMonth.getMonth();
+  const startPad = (new Date(y, m, 1).getDay() + 6) % 7;
+  const nDays = new Date(y, m + 1, 0).getDate();
+  let cells = '';
+  for (let i = 0; i < startPad; i++) cells += `<div></div>`;
+  for (let d = 1; d <= nDays; d++) {
+    const dIso = iso(new Date(y, m, d));
+    const dt = d0(dIso);
+    const ph = dt >= d0(PHASES[0].start) && dt <= d0(PHASES[PHASES.length-1].end) ? phaseForDate(dt) : null;
+    const ev = evs.find(e => e.date === dIso);
+    const cls = ['cday', dIso === iso(today()) ? 'today' : '', dIso === calSel ? 'sel' : '', ev ? 'has' : ''].join(' ');
+    cells += `<button class="${cls}" onclick="calPick('${dIso}')" style="${ph ? `--ph:${ph.color}` : ''}${ev ? `;--ev:${PRIO[ev.prio].color}` : ''}">
+      <span>${d}</span>${ph ? '<i class="phl"></i>' : ''}${ev ? '<b class="evd"></b>' : ''}</button>`;
+  }
+
+  const sel = evs.find(e => e.date === calSel);
+  const f = sel || { name:'', km:'', dplus:'', prio:'B', note:'' };
+  const upcoming = evs.filter(e => daysTo(e.date) >= 0);
+
+  document.getElementById('sheet').innerHTML = `
+    <h3>📅 Calendari d'objectius</h3>
+    <div class="calhead">
+      <button onclick="calShift(-1)">‹</button>
+      <span>${MONTHS[m]} ${y}</span>
+      <button onclick="calShift(1)">›</button>
+    </div>
+    <div class="calgrid">${DAY_SHORT.map(d => `<div class="cdow">${d}</div>`).join('')}${cells}</div>
+    <div class="evform">
+      <div class="evtitle">${sel ? 'Edita' : 'Nou objectiu'} · ${d0(calSel).toLocaleDateString('ca-ES', { weekday:'long', day:'numeric', month:'long' })}</div>
+      <input id="evName" type="text" placeholder="Nom (ex: Crematorrons)" value="${(f.name || '').replace(/"/g, '&quot;')}">
+      <div class="evrow">
+        <input id="evKm" type="text" inputmode="decimal" placeholder="Km" value="${f.km ?? ''}">
+        <input id="evD" type="text" inputmode="numeric" placeholder="Desnivell m+" value="${f.dplus ?? ''}">
+      </div>
+      <div class="prios">${Object.entries(PRIO).map(([k, p]) => `
+        <button class="prio${f.prio === k ? ' on' : ''}" style="--c:${p.color}" onclick="pickPrio('${k}')" data-k="${k}"><b>${k}</b> ${p.name}</button>`).join('')}
+      </div>
+      <input id="evDate" type="date" value="${calSel}">
+      <textarea id="evNote" rows="2" placeholder="Notes: recorregut, ritme, logística…">${f.note || ''}</textarea>
+      <div class="btns">
+        ${sel ? `<button class="b-sec${evArmed ? ' armed' : ''}" onclick="delEvent('${sel.id}')">${evArmed ? 'Segur?' : 'Esborra'}</button>` : ''}
+        <button class="b-main" onclick="saveEvent(${sel ? `'${sel.id}'` : 'null'})">Desa</button>
+      </div>
+      ${sel ? `<button class="linkbtn" onclick="closeSheet(); goToDate('${sel.date}')">Veure la setmana al pla ›</button>` : ''}
+    </div>
+    <div class="evlist">
+      <div class="evtitle">Propers objectius</div>
+      ${upcoming.length ? upcoming.map(e => `
+        <button class="evitem" onclick="calMonth=new Date(d0('${e.date}').getFullYear(), d0('${e.date}').getMonth(), 1); calPick('${e.date}')">
+          <span class="pb" style="background:${PRIO[e.prio].color}">${e.prio}</span>
+          <span class="et"><b>${e.name}</b><br>${fmtShort(e.date)}${evSpec(e) ? ' · ' + evSpec(e) : ''}</span>
+          <span class="ed">${inDays(daysTo(e.date))}</span>
+        </button>`).join('') : '<div class="whint">Encara no n\'hi ha cap.</div>'}
+    </div>
+    <div class="whint"><b>Com s'adapta el pla:</b> el dia abans d'un objectiu toca activació curta; l'endemà d'un de llarg, recuperació. Si l'objectiu és llarg, substitueix la sortida llarga de la setmana. I la setmana abans d'un objectiu A, el volum baixa un 40%.</div>
+    <div class="btns"><button class="b-main" onclick="closeSheet()">Fet</button></div>`;
+}
+
+let pickedPrio = null;
+function pickPrio(k) {
+  pickedPrio = k;
+  document.querySelectorAll('.prio').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+}
+function saveEvent(id) {
+  const name = document.getElementById('evName').value.trim();
+  if (!name) { toast("Posa-li un nom"); return; }
+  const date = document.getElementById('evDate').value || calSel;
+  const km = num(document.getElementById('evKm').value);
+  const dp = num(document.getElementById('evD').value);
+  const on = document.querySelector('.prio.on');
+  const prio = on ? on.dataset.k : 'B';
+  const note = document.getElementById('evNote').value.trim();
+  let evs = getEvents().filter(e => e.id !== id && e.date !== date);
+  evs.push({ id: id || ('ev' + Date.now()), name, date, km, dplus: dp !== null ? Math.round(dp) : null, prio, note });
+  setEvents(evs);
+  calSel = date; const d = d0(date); calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+  renderCalendar(); renderAll(); toast('Objectiu desat');
+}
+function delEvent(id) {
+  if (!evArmed) { evArmed = true; renderCalendar(); setTimeout(() => { if (evArmed) { evArmed = false; if (sheetId === '__cal') renderCalendar(); } }, 3000); return; }
+  evArmed = false;
+  setEvents(getEvents().filter(e => e.id !== id));
+  renderCalendar(); renderAll(); toast('Objectiu esborrat');
+}
+
+// ---------- Mode entrenament ----------
+let WO = null, woTick = null, woWake = null, audioCtx = null;
+function parseRest(r) {
+  if (!r || r === '—') return 0;
+  const m = r.match(/(\d+)\s*'/), s = r.match(/(\d+)\s*"/);
+  return (m ? +m[1] * 60 : 0) + (s ? +s[1] : 0);
+}
+function parseSets(x) { const n = parseInt(x, 10); return isNaN(n) ? 1 : n; }
+function mmss(sec) { sec = Math.max(0, Math.round(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
+function beep() {
+  try {
+    if (!audioCtx) return;
+    [0, 0.25, 0.5].forEach((t, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = i === 2 ? 1320 : 880; o.connect(g); g.connect(audioCtx.destination);
+      const t0 = audioCtx.currentTime + t;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.4, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+      o.start(t0); o.stop(t0 + 0.2);
+    });
+  } catch {}
+  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {}
+}
+async function keepAwake() { try { if ('wakeLock' in navigator) woWake = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (WO && document.visibilityState === 'visible') keepAwake(); });
+
+function startWorkout() {
+  const s = effectiveSession(selIdx);
+  let items = allItems(s).filter(ex => !isDone(selIdx, ex.id));
+  if (!items.length) items = allItems(s);
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch {}
+  WO = { items, i: 0, set: 1, phase: 'work', start: Date.now(), color: s.color || T[s.type].color, weights: {}, title: s.title };
+  keepAwake();
+  document.getElementById('wo').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  renderWO();
+  clearInterval(woTick); woTick = setInterval(tickWO, 250);
+}
+function exitWorkout() {
+  clearInterval(woTick); woTick = null;
+  try { woWake && woWake.release(); } catch {} woWake = null;
+  WO = null;
+  document.getElementById('wo').classList.remove('show');
+  document.body.style.overflow = '';
+  renderWeek(); renderSession();
+}
+
+function woCurrent() { return WO.items[WO.i]; }
+function woSaveWeight(id) { const el = document.getElementById('woW'); if (el) WO.weights[id] = el.value.trim(); }
+
+function woSetDone() {
+  const ex = woCurrent();
+  woSaveWeight(ex.id);
+  const total = parseSets(ex.sets);
+  const rest = parseRest(ex.rest);
+  if (WO.set < total) {
+    WO.set++;
+    if (rest) return woStartRest(rest, `Següent: sèrie ${WO.set} de ${total} · ${ex.name}`);
+    return renderWO();
+  }
+  woFinishExercise();
+  if (WO.i >= WO.items.length) return woDone();
+  if (rest) return woStartRest(rest, `Següent: ${woCurrent().name}`);
+  renderWO();
+}
+function woFinishExercise() {
+  const ex = woCurrent();
+  lsSet(doneKey(selIdx, ex.id), '1');
+  const w = WO.weights[ex.id];
+  if (ex.log && w) { const arr = getLog(ex.id); arr.unshift({ value: w, date: new Date().toISOString() }); if (arr.length > 10) arr.pop(); setLog(ex.id, arr); }
+  WO.i++; WO.set = 1;
+}
+function woSkipExercise() {
+  woSaveWeight(woCurrent().id);
+  WO.i++; WO.set = 1;
+  if (WO.i >= WO.items.length) return woDone();
+  WO.phase = 'work'; renderWO();
+}
+function woStartRest(sec, nextTxt) { WO.phase = 'rest'; WO.restTotal = sec; WO.restEnd = Date.now() + sec * 1000; WO.nextTxt = nextTxt; renderWO(); }
+function woAdjust(d) { WO.restEnd += d * 1000; WO.restTotal = Math.max(WO.restTotal + d, 1); tickWO(); }
+function woEndRest() { WO.phase = 'work'; renderWO(); }
+function woDone() { WO.phase = 'done'; WO.end = Date.now(); renderWO(); toast('Sessió completada! 💪'); }
+
+function tickWO() {
+  if (!WO) return;
+  const el = document.getElementById('woElapsed');
+  if (el) el.textContent = mmss(((WO.end || Date.now()) - WO.start) / 1000);
+  if (WO.phase !== 'rest') return;
+  const left = (WO.restEnd - Date.now()) / 1000;
+  const t = document.getElementById('woTime'), c = document.getElementById('woRing');
+  if (t) t.textContent = mmss(Math.ceil(left));
+  if (c) c.style.strokeDashoffset = String(565.5 * (1 - Math.max(0, left) / WO.restTotal));
+  if (left <= 0) { beep(); woEndRest(); }
+}
+
+function renderWO() {
+  const el = document.getElementById('wo');
+  if (!WO) return;
+  const n = WO.items.length;
+  const pct = Math.round(WO.i / n * 100);
+  const top = `
+    <div class="wo-top">
+      <button class="wo-x" onclick="exitWorkout()" aria-label="Surt">✕</button>
+      <div class="wo-prog"><div style="width:${pct}%;background:${WO.color}"></div></div>
+      <span class="wo-el" id="woElapsed">${mmss((Date.now() - WO.start) / 1000)}</span>
+    </div>`;
+
+  if (WO.phase === 'done') {
+    el.innerHTML = top + `
+      <div class="wo-body center">
+        <div class="wo-big">💪</div>
+        <h2 class="wo-h">Entrenament fet!</h2>
+        <p class="wo-p">${WO.title} · ${n} exercicis · ${mmss((WO.end - WO.start) / 1000)}</p>
+        <button class="wo-main" style="background:${WO.color}" onclick="exitWorkout()">Tanca</button>
+      </div>`;
+    return;
+  }
+
+  if (WO.phase === 'rest') {
+    el.innerHTML = top + `
+      <div class="wo-body center">
+        <div class="wo-label">Descans</div>
+        <div class="wo-ring">
+          <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" stroke="#2a2a2a" stroke-width="10" fill="none"/>
+            <circle id="woRing" cx="100" cy="100" r="90" stroke="${WO.color}" stroke-width="10" fill="none" stroke-linecap="round"
+              stroke-dasharray="565.5" stroke-dashoffset="0" transform="rotate(-90 100 100)"/></svg>
+          <div class="wo-time" id="woTime">${mmss(WO.restTotal)}</div>
+        </div>
+        <p class="wo-p">${WO.nextTxt}</p>
+        <div class="wo-adj">
+          <button onclick="woAdjust(-15)">−15 s</button>
+          <button onclick="woAdjust(15)">+15 s</button>
+        </div>
+        <button class="wo-main" style="background:${WO.color}" onclick="woEndRest()">Salta el descans</button>
+      </div>`;
+    tickWO();
+    return;
+  }
+
+  const ex = woCurrent();
+  const total = parseSets(ex.sets);
+  const gym = ex.sets !== '—';
+  const last = ex.log ? getLog(ex.id)[0] : null;
+  const wv = WO.weights[ex.id] ?? (last ? last.value : '');
+  el.innerHTML = top + `
+    <div class="wo-body">
+      <div class="wo-label">Exercici ${WO.i + 1} de ${n}</div>
+      <h2 class="wo-h">${ex.name}</h2>
+      ${gym ? `<div class="wo-dots">${Array.from({ length: total }, (_, k) => `<span class="${k < WO.set - 1 ? 'ok' : k === WO.set - 1 ? 'now' : ''}" style="${k <= WO.set - 1 ? `background:${WO.color}` : ''}"></span>`).join('')}</div>` : ''}
+      <div class="wo-target">
+        ${gym ? `<div><b>${WO.set}</b><small>de ${total} sèries</small></div><div><b>${ex.reps}</b><small>reps</small></div>` : `<div><b>${ex.reps}</b><small>durada</small></div>`}
+        ${ex.rest !== '—' ? `<div><b>${ex.rest}</b><small>descans</small></div>` : ''}
+      </div>
+      <p class="wo-p">${ex.note}</p>
+      ${ex.log && gym ? `
+        <label class="wo-wl">Pes ${last ? `<span>· l'últim: ${last.value}</span>` : ''}</label>
+        <input id="woW" class="wo-in" type="text" value="${String(wv).replace(/"/g, '&quot;')}" placeholder="ex: 40kg" oninput="WO.weights['${ex.id}']=this.value">` : ''}
+      <div class="wo-actions">
+        <button class="wo-main" style="background:${WO.color}" onclick="woSetDone()">✓ ${gym ? (WO.set < total ? 'Sèrie feta' : 'Última sèrie feta') : 'Fet'}</button>
+        <button class="wo-sec" onclick="woSkipExercise()">Salta l'exercici</button>
+      </div>
+      ${WO.items[WO.i + 1] ? `<div class="wo-next">Després: ${WO.items[WO.i + 1].name}</div>` : ''}
+    </div>`;
+}
 
 // ---------- Comptadors ----------
 function counterDays(start) { return Math.max(0, Math.round((today() - d0(start)) / DAY_MS)); }
