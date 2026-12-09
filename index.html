@@ -569,12 +569,15 @@ function weekPhase() { return phaseForDate(new Date(mondayOf().getTime() + 3 * D
 function planFor(p) { return (mode === 'minima' && p.minima) ? p.minima : p.completa; }
 // Llarga en diumenge: dilluns descans, força dimarts i divendres, dissabte suau (tarda), diumenge llarga.
 // Cada posició diu de quin dia del pla original surt la sessió.
-const SUNDAY_MAP = [4, 0, 1, 2, 3, 6, 5];
+// Base i Construcció: només s'intercanvien dissabte i diumenge (dilluns, el dia més lliure, és el de Força A).
+// Específic: dilluns descans, perquè les llargues de 5–8 h deixen les cames massa tocades per fer força l'endemà.
+const SUNDAY_MAP = [0, 1, 2, 3, 4, 6, 5];
+const SUNDAY_MAP_ESPEC = [4, 0, 1, 2, 3, 6, 5];
 function longSunday() { return lsGet('rh_longsun', '1') === '1'; }
 function longSundayFrom() { return lsGet('rh_longsun_from', '2026-12-14'); }
 function sundayModeFor(p) { return longSunday() && p.id !== 'afin' && iso(mondayOf()) >= longSundayFrom(); }
 function sessionAt(p, idx) {
-  const src = sundayModeFor(p) ? SUNDAY_MAP[idx] : idx;
+  const src = sundayModeFor(p) ? (p.id === 'espec' ? SUNDAY_MAP_ESPEC : SUNDAY_MAP)[idx] : idx;
   const s = planFor(p).find(d => d.id === DAY_IDS[src]) || null;
   if (s && sundayModeFor(p) && idx === 5 && s.type !== 'REST') {
     if (s.title === 'Dia encadenat') return { ...s, title: 'Sortida mitjana', hint: 'Ritme fàcil. Demà toca la llarga. A partir de les 15 h.' };
@@ -868,7 +871,7 @@ function renderInfo() {
       <div class="dbody">
         <label class="tgl">
           <input type="checkbox" ${longSunday() ? 'checked' : ''} onchange="setLongSunday(this.checked)">
-          <span><b>Sortida llarga en diumenge</b><br>Dl descans · Dm força · Dc running · Dj Z2 · Dv força · Ds suau (a partir de les 15 h) · Dg llarga. No s'aplica a les 3 setmanes d'afinament, perquè la cursa és en dissabte.</span>
+          <span><b>Sortida llarga en diumenge</b><br>Dl força A · Dm running · Dc superior o descans · Dj força B · Dv descans · Ds suau (a partir de les 15 h) · Dg llarga. A l'estiu (fase específica) el dilluns passa a descans i la força va a dimarts i divendres. No s'aplica a l'afinament, perquè la cursa és en dissabte.</span>
         </label>
       </div>
     </details>
