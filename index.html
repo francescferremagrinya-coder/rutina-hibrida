@@ -144,6 +144,25 @@
   .b-sec { background: #efeee9; color: #555; }
   .b-sec.armed { background: #e55; color: #fff; }
 
+  /* ---------- Pes corporal ---------- */
+  .sheet.tall { max-height: 88vh; overflow-y: auto; }
+  .wchart { margin-top: 14px; background: var(--soft); border-radius: 12px; padding: 8px 6px 4px; }
+  .wchart svg { display: block; width: 100%; height: auto; }
+  .wchart .empty { font-size: 12.5px; color: #999; padding: 30px 10px; text-align: center; }
+  .wrow { display: flex; gap: 8px; margin-top: 14px; }
+  .wrow input, .wrow select { flex: 1; min-width: 0; padding: 11px 12px; border: 1px solid #e4e3de; border-radius: 10px; font-size: 15px; background: var(--soft); font-family: inherit; }
+  .wrow button { border: none; border-radius: 10px; padding: 0 18px; font-size: 14px; background: var(--dark); color: #fff; cursor: pointer; }
+  .wset { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .wset label { margin-top: 14px; }
+  .wset input, .wset select { width: 100%; padding: 10px 12px; border: 1px solid #e4e3de; border-radius: 10px; font-size: 14px; background: var(--soft); font-family: inherit; }
+  .wlist { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .wlist span { font-family: 'DM Mono', monospace; font-size: 11px; background: #f2f1ec; border-radius: 6px; padding: 4px 8px; color: #555; display: inline-flex; gap: 6px; align-items: center; }
+  .wlist i { font-style: normal; color: #aaa; }
+  .wlist button { background: none; border: none; color: #bbb; cursor: pointer; font-size: 13px; }
+  .whint { font-size: 11.5px; color: #999; margin-top: 12px; line-height: 1.45; }
+  .weigh { margin-top: 10px; background: #f3f0ff; color: #4c1d95; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .weigh button { border: none; background: #4c1d95; color: #fff; border-radius: 14px; padding: 4px 10px; font-size: 11px; cursor: pointer; white-space: nowrap; }
+
   .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 300; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -416,12 +435,16 @@ function renderHeader() {
   const days = Math.round((d0(RACE_DATE) - today()) / DAY_MS);
   document.getElementById('raceDays').innerHTML = days >= 0 ? `${days}<small>dies</small>` : `Feta! 🏁`;
 
+  const bw = getBW();
+  const weightPill = bw.length
+    ? `<button class="pill" onclick="openWeight()">⚖️ <b>${kg(bw[bw.length-1].kg)}</b> kg</button>`
+    : `<button class="pill empty" onclick="openWeight()">⚖️ Pes</button>`;
   document.getElementById('pills').innerHTML = COUNTERS.map(c => {
     const start = lsGet('rh_c_' + c.id, null);
     if (!start) return `<button class="pill empty" onclick="openSheet('${c.id}')">${c.icon} ${c.label}</button>`;
     const n = counterDays(start);
     return `<button class="pill" onclick="openSheet('${c.id}')">${c.icon} <b>${n}</b> ${n === 1 ? 'dia' : 'dies'}</button>`;
-  }).join('');
+  }).join('') + weightPill;
 
   const first = d0(PHASES[0].start), last = d0(PHASES[PHASES.length-1].end);
   const total = last - first;
@@ -472,6 +495,8 @@ function renderWeek() {
   }).join('');
 
   let notes = '';
+  if (todayIdx === weighDay() && !getBW().some(e => e.date === iso(today())))
+    notes += `<div class="weigh"><span>⚖️ <b>Avui toca pesar-te.</b> Millor en dejú, després del lavabo.</span><button onclick="openWeight()">Apunta</button></div>`;
   if (!isCur) notes += `<div class="viewing"><span>Estàs mirant la fase <b>${p.short}</b> (${fmtShort(p.start)} – ${fmtShort(p.end)}).</span><button onclick="setPhase('${currentPhaseId()}')">Tornar a avui</button></div>`;
   if (isCur && wi && wi.deload) notes += `<div class="deload">🔄 <b>Setmana de descàrrega:</b> fes el mateix amb un 30–40% menys de volum.</div>`;
   if (isCur && wi && p.id === 'afin') notes += `<div class="deload">🏁 <b>Afinament, setmana ${wi.w}:</b> volum ${['−30%','−50%','−70%'][Math.min(wi.w,3)-1]}.</div>`;
@@ -607,7 +632,106 @@ function counterDays(start) { return Math.max(0, Math.round((today() - d0(start)
 function bestOf(id) { return parseInt(lsGet('rh_cbest_' + id, '0'), 10) || 0; }
 let sheetId = null, armed = false;
 
-function openSheet(id) { sheetId = id; armed = false; renderSheet(); document.getElementById('sheet').classList.add('show'); document.getElementById('sheetBg').classList.add('show'); }
+// ---------- Pes corporal ----------
+function getBW() { try { return JSON.parse(lsGet('rh_bw', '[]')).sort((a, b) => a.date < b.date ? -1 : 1); } catch { return []; } }
+function setBW(arr) { lsSet('rh_bw', JSON.stringify(arr)); }
+function getGoal() { const g = parseFloat(lsGet('rh_bw_goal', '')); return isNaN(g) ? null : g; }
+function weighDay() { const d = parseInt(lsGet('rh_bw_day', '0'), 10); return isNaN(d) ? 0 : d; }
+function kg(x) { return x.toLocaleString('ca-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+function num(s) { const x = parseFloat(String(s).replace(',', '.')); return isNaN(x) ? null : x; }
+function signed(x) { return (x > 0 ? '+' : x < 0 ? '−' : '') + kg(Math.abs(x)); }
+
+function openWeight() {
+  sheetId = '__pes';
+  renderWeightSheet();
+  document.getElementById('sheet').classList.add('show', 'tall');
+  document.getElementById('sheetBg').classList.add('show');
+}
+
+function weightChart(bw, goal) {
+  if (bw.length < 2) return `<div class="empty">Apunta almenys dues pesades per veure la gràfica.</div>`;
+  const W = 340, H = 180, L = 36, R = 12, Tp = 14, B = 24;
+  const xs = bw.map(e => d0(e.date).getTime());
+  const vals = bw.map(e => e.kg).concat(goal !== null ? [goal] : []);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const padY = Math.max(0.5, (hi - lo) * 0.12); lo -= padY; hi += padY;
+  const x0 = xs[0], x1 = Math.max(xs[xs.length-1], x0 + DAY_MS);
+  const X = t => L + (t - x0) / (x1 - x0) * (W - L - R);
+  const Y = k => Tp + (hi - k) / (hi - lo) * (H - Tp - B);
+  const pts = bw.map((e, i) => [X(xs[i]), Y(e.kg)]);
+  const path = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const area = path + ` L ${pts[pts.length-1][0].toFixed(1)} ${H-B} L ${pts[0][0].toFixed(1)} ${H-B} Z`;
+  const ticks = [hi - padY, (hi + lo) / 2, lo + padY];
+  const lastP = pts[pts.length-1];
+  const fmtD = t => new Date(t).toLocaleDateString('ca-ES', { day:'numeric', month:'short' });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolució del pes">
+    ${ticks.map(t => `<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e6e5df" stroke-width="1"/>
+      <text x="${L-6}" y="${Y(t)+3.5}" text-anchor="end" font-family="DM Mono, monospace" font-size="10" fill="#999">${kg(t)}</text>`).join('')}
+    ${goal !== null ? `<line x1="${L}" x2="${W-R}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="#3d8b3d" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text x="${W-R}" y="${Y(goal)-5}" text-anchor="end" font-family="DM Mono, monospace" font-size="10" fill="#3d8b3d">objectiu ${kg(goal)}</text>` : ''}
+    <path d="${area}" fill="#141414" opacity="0.05"/>
+    <path d="${path}" fill="none" stroke="#141414" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#141414"/>`).join('')}
+    <circle cx="${lastP[0]}" cy="${lastP[1]}" r="5" fill="#fff" stroke="#141414" stroke-width="2"/>
+    <text x="${L}" y="${H-6}" font-family="DM Mono, monospace" font-size="10" fill="#999">${fmtD(x0)}</text>
+    <text x="${W-R}" y="${H-6}" text-anchor="end" font-family="DM Mono, monospace" font-size="10" fill="#999">${fmtD(xs[xs.length-1])}</text>
+  </svg>`;
+}
+
+function renderWeightSheet() {
+  const bw = getBW(), goal = getGoal(), wd = weighDay();
+  const last = bw[bw.length-1];
+  let meta = 'Apunta el teu pes cada setmana el mateix dia i a la mateixa hora.';
+  if (last) {
+    const parts = [];
+    if (bw.length > 1) parts.push(`<b>${signed(last.kg - bw[0].kg)} kg</b> des del ${fmtShort(bw[0].date)}`);
+    if (goal !== null) {
+      const diff = last.kg - goal;
+      parts.push(Math.abs(diff) < 0.05 ? '<b>Objectiu assolit! 🎯</b>' : `Falten <b>${kg(Math.abs(diff))} kg</b> per a l'objectiu`);
+    }
+    const recent = bw.filter(e => d0(e.date) >= new Date(d0(last.date).getTime() - 28 * DAY_MS));
+    if (recent.length > 1) {
+      const weeks = (d0(last.date) - d0(recent[0].date)) / DAY_MS / 7;
+      if (weeks >= 1) parts.push(`Ritme recent: ${signed((last.kg - recent[0].kg) / weeks)} kg/setmana`);
+    }
+    meta = parts.join('<br>') || `Última pesada: ${fmtShort(last.date)}`;
+  }
+  const todayEntry = bw.find(e => e.date === iso(today()));
+  document.getElementById('sheet').innerHTML = `
+    <h3>⚖️ Control de pes</h3>
+    <div class="num">${last ? kg(last.kg) : '—'}<small>kg</small></div>
+    <div class="meta">${meta}</div>
+    <div class="wchart">${weightChart(bw, goal)}</div>
+    <div class="wrow">
+      <input id="bwInput" type="text" inputmode="decimal" placeholder="${todayEntry ? 'Avui: ' + kg(todayEntry.kg) + ' kg (corregeix)' : 'Pes d\'avui, ex: 82,4'}" onkeydown="if(event.key==='Enter')saveBW()">
+      <button onclick="saveBW()">Desa</button>
+    </div>
+    <div class="wset">
+      <div><label>Objectiu (kg)</label><input id="bwGoal" type="text" inputmode="decimal" value="${goal !== null ? kg(goal) : ''}" placeholder="ex: 78" onchange="setGoal(this.value)"></div>
+      <div><label>Dia de pesar-te</label><select onchange="lsSet('rh_bw_day', this.value); renderWeek();">
+        ${DAY_LONG.map((d, i) => `<option value="${i}"${i === wd ? ' selected' : ''}>${d}</option>`).join('')}
+      </select></div>
+    </div>
+    ${bw.length ? `<label>Últimes pesades</label><div class="wlist">${bw.slice(-8).reverse().map(e => `<span><i>${fmtShort(e.date)}</i>${kg(e.kg)}<button onclick="delBW('${e.date}')">×</button></span>`).join('')}</div>` : ''}
+    <div class="whint">Amb tant d'entrenament, no baixis més de 0,5 kg per setmana: per sota d'això perds força i rendiment.</div>
+    <div class="btns"><button class="b-main" onclick="closeSheet()">Fet</button></div>`;
+}
+
+function saveBW() {
+  const val = num(document.getElementById('bwInput').value);
+  if (val === null || val < 30 || val > 250) { toast('Escriu un pes vàlid'); return; }
+  const arr = getBW().filter(e => e.date !== iso(today()));
+  arr.push({ date: iso(today()), kg: Math.round(val * 10) / 10 });
+  setBW(arr); renderWeightSheet(); renderHeader(); renderWeek(); toast('Pes desat: ' + kg(val) + ' kg');
+}
+function delBW(date) { setBW(getBW().filter(e => e.date !== date)); renderWeightSheet(); renderHeader(); renderWeek(); }
+function setGoal(v) {
+  const g = num(v);
+  if (g === null) lsDel('rh_bw_goal'); else lsSet('rh_bw_goal', String(g));
+  renderWeightSheet();
+}
+
+function openSheet(id) { document.getElementById('sheet').classList.remove('tall'); sheetId = id; armed = false; renderSheet(); document.getElementById('sheet').classList.add('show'); document.getElementById('sheetBg').classList.add('show'); }
 function closeSheet() { document.getElementById('sheet').classList.remove('show'); document.getElementById('sheetBg').classList.remove('show'); }
 
 function renderSheet() {
