@@ -246,6 +246,13 @@
   .bkbtns > * { flex: 1; border: none; border-radius: 12px; padding: 12px; font-size: 14px; cursor: pointer; text-align: center; font-family: inherit; }
   .bkconfirm { margin-top: 10px; background: #fff7e8; color: #78350f; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.5; }
 
+  .wo-target .wo-step { flex: 1.6; display: flex; align-items: center; justify-content: space-between; padding: 8px; }
+  .wo-step span { flex: 1; }
+  .wo-step button { width: 36px; height: 36px; border-radius: 50%; border: none; background: #333; color: #fff; font-size: 20px; line-height: 1; cursor: pointer; flex-shrink: 0; }
+  .wo-step button:disabled { opacity: 0.25; }
+  .wo-mod { margin-top: 10px; font-size: 12px; color: #f59e0b; }
+  .wo-sec2 { width: 100%; border: 1px solid #333; background: none; color: #ccc; border-radius: 14px; padding: 13px; font-size: 14px; cursor: pointer; }
+
   .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -953,7 +960,7 @@ function startWorkout() {
   let items = allItems(s).filter(ex => !isDone(selIdx, ex.id));
   if (!items.length) items = allItems(s);
   try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch {}
-  WO = { items, i: 0, set: 1, phase: 'work', start: Date.now(), color: s.color || T[s.type].color, weights: {}, title: s.title };
+  WO = { items, i: 0, set: 1, phase: 'work', start: Date.now(), color: s.color || T[s.type].color, weights: {}, sets: {}, title: s.title };
   keepAwake();
   document.getElementById('wo').classList.add('show');
   document.body.style.overflow = 'hidden';
@@ -970,27 +977,48 @@ function exitWorkout() {
 }
 
 function woCurrent() { return WO.items[WO.i]; }
+function woTotal(ex) { return WO.sets[ex.id] ?? parseSets(ex.sets); }
+function woSets(d) {
+  const ex = woCurrent();
+  woSaveWeight(ex.id);
+  WO.sets[ex.id] = Math.min(10, Math.max(WO.set, woTotal(ex) + d));
+  renderWO();
+}
+function woStopHere() {
+  // Ha fet les sèries anteriors a l'actual i no pot fer-ne més
+  const ex = woCurrent();
+  woSaveWeight(ex.id);
+  WO.sets[ex.id] = WO.set - 1;
+  woFinishExercise(WO.set - 1);
+  if (WO.i >= WO.items.length) return woDone();
+  const rest = parseRest(ex.rest);
+  if (rest) return woStartRest(rest, `Següent: ${woCurrent().name}`);
+  WO.phase = 'work'; renderWO();
+}
 function woSaveWeight(id) { const el = document.getElementById('woW'); if (el) WO.weights[id] = el.value.trim(); }
 
 function woSetDone() {
   const ex = woCurrent();
   woSaveWeight(ex.id);
-  const total = parseSets(ex.sets);
+  const total = woTotal(ex);
   const rest = parseRest(ex.rest);
   if (WO.set < total) {
     WO.set++;
     if (rest) return woStartRest(rest, `Següent: sèrie ${WO.set} de ${total} · ${ex.name}`);
     return renderWO();
   }
-  woFinishExercise();
+  woFinishExercise(total);
   if (WO.i >= WO.items.length) return woDone();
   if (rest) return woStartRest(rest, `Següent: ${woCurrent().name}`);
   renderWO();
 }
-function woFinishExercise() {
+function woFinishExercise(doneSets) {
   const ex = woCurrent();
   lsSet(doneKey(selIdx, ex.id), '1');
-  const w = WO.weights[ex.id];
+  const planned = parseSets(ex.sets);
+  let w = (WO.weights[ex.id] || '').trim();
+  if (ex.sets !== '—' && doneSets !== undefined && doneSets !== planned)
+    w = (w ? w + ' · ' : '') + `${doneSets}/${planned} sèr.`;
   if (ex.log && w) { const arr = getLog(ex.id); arr.unshift({ value: w, date: new Date().toISOString() }); if (arr.length > 10) arr.pop(); setLog(ex.id, arr); }
   WO.i++; WO.set = 1;
 }
@@ -1062,7 +1090,8 @@ function renderWO() {
   }
 
   const ex = woCurrent();
-  const total = parseSets(ex.sets);
+  const total = woTotal(ex);
+  const planned = parseSets(ex.sets);
   const gym = ex.sets !== '—';
   const last = ex.log ? getLog(ex.id)[0] : null;
   const wv = WO.weights[ex.id] ?? (last ? last.value : '');
@@ -1070,9 +1099,14 @@ function renderWO() {
     <div class="wo-body">
       <div class="wo-label">Exercici ${WO.i + 1} de ${n}</div>
       <h2 class="wo-h">${ex.name}</h2>
+      ${gym && total !== planned ? `<div class="wo-mod">Sèries ajustades: ${total} de ${planned} previstes</div>` : ''}
       ${gym ? `<div class="wo-dots">${Array.from({ length: total }, (_, k) => `<span class="${k < WO.set - 1 ? 'ok' : k === WO.set - 1 ? 'now' : ''}" style="${k <= WO.set - 1 ? `background:${WO.color}` : ''}"></span>`).join('')}</div>` : ''}
       <div class="wo-target">
-        ${gym ? `<div><b>${WO.set}</b><small>de ${total} sèries</small></div><div><b>${ex.reps}</b><small>reps</small></div>` : `<div><b>${ex.reps}</b><small>durada</small></div>`}
+        ${gym ? `<div class="wo-step">
+            <button onclick="woSets(-1)" ${total <= WO.set ? 'disabled' : ''} aria-label="Menys sèries">−</button>
+            <span><b>${WO.set}</b><small>de ${total} sèries</small></span>
+            <button onclick="woSets(1)" ${total >= 10 ? 'disabled' : ''} aria-label="Més sèries">+</button>
+          </div><div><b>${ex.reps}</b><small>reps</small></div>` : `<div><b>${ex.reps}</b><small>durada</small></div>`}
         ${ex.rest !== '—' ? `<div><b>${ex.rest}</b><small>descans</small></div>` : ''}
       </div>
       <p class="wo-p">${ex.note}</p>
@@ -1081,6 +1115,7 @@ function renderWO() {
         <input id="woW" class="wo-in" type="text" value="${String(wv).replace(/"/g, '&quot;')}" placeholder="ex: 40kg" oninput="WO.weights['${ex.id}']=this.value">` : ''}
       <div class="wo-actions">
         <button class="wo-main" style="background:${WO.color}" onclick="woSetDone()">✓ ${gym ? (WO.set < total ? 'Sèrie feta' : 'Última sèrie feta') : 'Fet'}</button>
+        ${gym && WO.set > 1 ? `<button class="wo-sec2" onclick="woStopHere()">No puc fer més sèries · acaba amb ${WO.set - 1}</button>` : ''}
         <button class="wo-sec" onclick="woSkipExercise()">Salta l'exercici</button>
       </div>
       ${WO.items[WO.i + 1] ? `<div class="wo-next">Després: ${WO.items[WO.i + 1].name}</div>` : ''}
