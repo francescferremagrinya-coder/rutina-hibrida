@@ -242,6 +242,10 @@
   .wo-adj button { flex: 1; border: none; background: #262626; color: #ddd; border-radius: 12px; padding: 13px; font-size: 15px; cursor: pointer; }
   .wo-big { font-size: 72px; }
 
+  .bkbtns { display: flex; gap: 8px; margin-top: 12px; }
+  .bkbtns > * { flex: 1; border: none; border-radius: 12px; padding: 12px; font-size: 14px; cursor: pointer; text-align: center; font-family: inherit; }
+  .bkconfirm { margin-top: 10px; background: #fff7e8; color: #78350f; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.5; }
+
   .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -658,6 +662,9 @@ function renderWeek() {
   let notes = '';
   if (weekOffset === 0 && todayIdx === weighDay() && !getBW().some(e => e.date === iso(today())))
     notes += `<div class="weigh"><span>⚖️ <b>Avui toca pesar-te.</b> Millor en dejú, després del lavabo.</span><button onclick="openWeight()">Apunta</button></div>`;
+  const dsb = daysSinceBackup();
+  if (weekOffset === 0 && appKeys().length > 3 && (dsb === null || dsb >= 14))
+    notes += `<div class="weigh" style="background:#eef6ee;color:#2a6b2a"><span>💾 ${dsb === null ? 'Encara no has fet cap còpia de seguretat.' : `Fa ${dsb} dies de l'última còpia.`}</span><button style="background:#2a6b2a" onclick="exportBackup()">Fes-la</button></div>`;
   if (weekOffset !== 0) notes += `<div class="viewing"><span>Estàs mirant ${weekOffset > 0 ? 'una setmana futura' : 'una setmana passada'}.</span><button onclick="goToday()">Tornar a avui</button></div>`;
   if (wi && wi.deload) notes += `<div class="deload">🔄 <b>Setmana de descàrrega:</b> fes el mateix amb un 30–40% menys de volum.</div>`;
   if (wi && p.id === 'afin') notes += `<div class="deload">🏁 <b>Afinament, setmana ${wi.w}:</b> volum ${['−30%','−50%','−70%'][Math.min(wi.w,3)-1]}.</div>`;
@@ -777,7 +784,7 @@ function renderInfo() {
     <details>
       <summary>⭐ Regles d'or</summary>
       <div class="dbody">${RULES.map(r => `<div class="rule"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>
-    </details>`;
+    </details>` + backupHTML();
 }
 
 // ---------- Accions ----------
@@ -1078,6 +1085,86 @@ function renderWO() {
       </div>
       ${WO.items[WO.i + 1] ? `<div class="wo-next">Després: ${WO.items[WO.i + 1].name}</div>` : ''}
     </div>`;
+}
+
+// ---------- Còpia de seguretat ----------
+function appKeys() {
+  const out = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && (k.startsWith('w_') || k.startsWith('rh_'))) out.push(k); } } catch {}
+  return out.filter(k => k !== 'rh_lastbackup');
+}
+function daysSinceBackup() { const d = lsGet('rh_lastbackup', null); return d ? Math.round((today() - d0(d)) / DAY_MS) : null; }
+
+async function exportBackup() {
+  const data = {};
+  appKeys().forEach(k => data[k] = lsGet(k, null));
+  const payload = JSON.stringify({ app: 'rutina-hibrida', version: 1, created: new Date().toISOString(), data }, null, 1);
+  const name = `rutina-hibrida-copia-${iso(today())}.json`;
+  const blob = new Blob([payload], { type: 'application/json' });
+  let ok = false;
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Còpia Rutina Híbrida' }); ok = true; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  if (!ok) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  lsSet('rh_lastbackup', iso(today()));
+  toast(`Còpia feta: ${Object.keys(data).length} dades`);
+  renderWeek(); renderInfo();
+}
+
+let pendingImport = null;
+function importBackup(input) {
+  const f = input.files && input.files[0]; input.value = '';
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const j = JSON.parse(r.result);
+      if (j.app !== 'rutina-hibrida' || typeof j.data !== 'object') throw new Error('format');
+      pendingImport = j;
+      renderInfo();
+      const det = document.getElementById('bkDetails'); if (det) det.open = true;
+    } catch { toast('Aquest fitxer no és una còpia de l\'app'); }
+  };
+  r.readAsText(f);
+}
+function confirmImport() {
+  if (!pendingImport) return;
+  const entries = Object.entries(pendingImport.data);
+  entries.forEach(([k, val]) => { if ((k.startsWith('w_') || k.startsWith('rh_')) && typeof val === 'string') lsSet(k, val); });
+  pendingImport = null;
+  mode = lsGet('rh_mode', 'completa');
+  toast(`Restaurat: ${entries.length} dades`);
+  renderAll();
+}
+function cancelImport() { pendingImport = null; renderInfo(); }
+
+function backupHTML() {
+  const n = appKeys().length, ds = daysSinceBackup();
+  const last = ds === null ? 'Encara no n\'has fet cap.' : ds === 0 ? 'Última còpia: avui.' : `Última còpia: fa ${ds} ${ds === 1 ? 'dia' : 'dies'}.`;
+  return `
+    <details id="bkDetails"${pendingImport ? ' open' : ''}>
+      <summary>💾 Còpia de seguretat</summary>
+      <div class="dbody">
+        <p>${last} Les dades (pesos, sessions fetes, comptadors, pes corporal i objectius) només es guarden en aquest navegador.</p>
+        ${pendingImport ? `
+          <div class="bkconfirm">
+            <b>Restaurar la còpia del ${new Date(pendingImport.created).toLocaleDateString('ca-ES', { day:'numeric', month:'long', year:'numeric' })}?</b><br>
+            ${Object.keys(pendingImport.data).length} dades. Les que coincideixin se substituiran per les de la còpia.
+            <div class="bkbtns"><button class="b-sec" onclick="cancelImport()">Cancel·la</button><button class="b-main" onclick="confirmImport()">Restaura</button></div>
+          </div>` : `
+          <div class="bkbtns">
+            <button class="b-main" onclick="exportBackup()">Fes una còpia${n ? ` (${n})` : ''}</button>
+            <label class="b-sec bkload">Restaura<input type="file" accept="application/json,.json" onchange="importBackup(this)" hidden></label>
+          </div>
+          <p style="margin-top:10px;font-size:12px;color:#999">Desa el fitxer a Fitxers, Drive o envia-te'l per correu. Per recuperar-ho, «Restaura» i tria el fitxer.</p>`}
+      </div>
+    </details>`;
 }
 
 // ---------- Comptadors ----------
