@@ -260,7 +260,18 @@
   .wo-reps button { width: 42px; height: 42px; border-radius: 50%; border: none; background: #333; color: #fff; font-size: 22px; cursor: pointer; }
   .wo-reps-rest { width: 100%; margin-top: 20px; }
 
-  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
+  .wo-end { border: none; background: #262626; color: #ccc; border-radius: 18px; padding: 8px 12px; font-size: 12px; cursor: pointer; }
+  .wo-end.armed { background: #e55; color: #fff; }
+  .wo-x { font-size: 20px !important; line-height: 1; }
+  .wobar { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 350; border: none; border-radius: 16px; color: #fff; padding: 13px 14px; display: none; align-items: center; gap: 10px; text-align: left; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.25); font-family: inherit; }
+  .wobar.show { display: flex; }
+  .wobar .wb-ic { font-size: 20px; }
+  .wobar .wb-t { flex: 1; font-size: 13px; line-height: 1.35; }
+  .wobar .wb-t b { font-family: 'DM Mono', monospace; }
+  .wobar .wb-go { font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 6px 10px; white-space: nowrap; }
+  body.wo-min { padding-bottom: 110px; }
+
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
@@ -294,6 +305,7 @@
 <div class="sheet-bg" id="sheetBg" onclick="closeSheet()"></div>
 <div class="sheet" id="sheet"></div>
 <div class="wo" id="wo"></div>
+<button class="wobar" id="woBar" onclick="restoreWO()"></button>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -734,7 +746,7 @@ function renderSession() {
       ${s.hint ? `<div class="hint">${s.hint}</div>` : ''}
       ${s.adj ? `<div class="adjchip">🔁 Ajustat: ${s.adj}</div>` : ''}
       <div class="progress"><div class="track"><div class="fill" style="width:${pct}%"></div></div><div class="txt">${done}/${items.length}</div></div>
-      ${items.some(ex => ex.sets !== '—') ? `<button class="startwo" style="color:${color}" onclick="startWorkout()">▶ ${done && done < items.length ? 'Continua' : 'Comença'} l'entrenament</button>` : ''}
+      ${items.some(ex => ex.sets !== '—') ? `<button class="startwo" style="color:${color}" onclick="startWorkout()">▶ ${WO && WO.phase !== 'done' && WO.date !== dIso ? "Torna a l'entrenament en marxa" : ((WO && WO.phase !== 'done') || (done && done < items.length) ? 'Continua' : 'Comença') + " l'entrenament"}</button>` : ''}
     </div>
     <div class="list">${rows}</div>
     ${s.ev ? `<button class="editev" onclick="openCalendar('${s.ev.date}')">Edita l'objectiu</button>` : ''}`;
@@ -967,20 +979,67 @@ function startWorkout() {
   let items = allItems(s).filter(ex => !isDone(selIdx, ex.id));
   if (!items.length) items = allItems(s);
   try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch {}
-  WO = { items, i: 0, set: 1, phase: 'work', start: Date.now(), color: s.color || T[s.type].color, weights: {}, sets: {}, reps: {}, cur: null, title: s.title };
+  if (WO && WO.phase !== 'done') { restoreWO(); return; }
+  WO = { items, i: 0, set: 1, phase: 'work', start: Date.now(), color: s.color || T[s.type].color, weights: {}, sets: {}, reps: {}, cur: null, title: s.title, date: dateOfIdx(selIdx) };
   keepAwake();
-  document.getElementById('wo').classList.add('show');
-  document.body.style.overflow = 'hidden';
-  renderWO();
+  restoreWO();
   clearInterval(woTick); woTick = setInterval(tickWO, 250);
 }
-function exitWorkout() {
-  clearInterval(woTick); woTick = null;
-  try { woWake && woWake.release(); } catch {} woWake = null;
-  WO = null;
+let woHidden = false, woExitArmed = false;
+function restoreWO() {
+  if (!WO) return;
+  woHidden = false;
+  document.getElementById('wo').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  renderWO(); renderWOBar();
+}
+function minimizeWO() {
+  if (!WO) return;
+  woSaveWeight(woCurrent() ? woCurrent().id : '');
+  woHidden = true;
   document.getElementById('wo').classList.remove('show');
   document.body.style.overflow = '';
-  renderWeek(); renderSession();
+  saveWO(); renderWOBar(); renderWeek(); renderSession();
+}
+function exitWorkout(force) {
+  if (!force && WO && WO.phase !== 'done' && !woExitArmed) {
+    woExitArmed = true; renderWO();
+    setTimeout(() => { if (woExitArmed) { woExitArmed = false; if (WO) renderWO(); } }, 3000);
+    return;
+  }
+  woExitArmed = false;
+  clearInterval(woTick); woTick = null;
+  try { woWake && woWake.release(); } catch {} woWake = null;
+  WO = null; woHidden = false;
+  lsDel('rh_wo');
+  document.getElementById('wo').classList.remove('show');
+  document.body.style.overflow = '';
+  renderWOBar(); renderWeek(); renderSession();
+}
+function saveWO() { if (WO) lsSet('rh_wo', JSON.stringify(WO)); }
+function loadWO() {
+  try {
+    const j = JSON.parse(lsGet('rh_wo', 'null'));
+    if (!j || j.phase === 'done' || Date.now() - j.start > 12 * 3600 * 1000) { lsDel('rh_wo'); return; }
+    WO = j; woHidden = true;
+    if (WO.phase === 'rest' && WO.restEnd < Date.now()) WO.phase = 'work';
+    clearInterval(woTick); woTick = setInterval(tickWO, 250);
+    renderWOBar();
+  } catch { lsDel('rh_wo'); }
+}
+function woBarText() {
+  if (!WO) return '';
+  if (WO.phase === 'done') return 'Entrenament fet 💪';
+  const ex = woCurrent();
+  if (WO.phase === 'rest') return `Descans <b id="woBarT">${mmss(Math.ceil((WO.restEnd - Date.now()) / 1000))}</b> · ${WO.nextTxt}`;
+  return ex.sets !== '—' ? `Toca: <b>${ex.name}</b> · sèrie ${WO.set} de ${woTotal(ex)}` : `Toca: <b>${ex.name}</b>`;
+}
+function renderWOBar() {
+  const bar = document.getElementById('woBar');
+  if (!WO || !woHidden) { bar.classList.remove('show'); document.body.classList.remove('wo-min'); return; }
+  bar.classList.add('show'); document.body.classList.add('wo-min');
+  bar.style.background = WO.phase === 'rest' ? '#141414' : WO.color;
+  bar.innerHTML = `<span class="wb-ic">${WO.phase === 'rest' ? '⏱️' : '🏋️'}</span><span class="wb-t">${woBarText()}</span><span class="wb-go">Torna ›</span>`;
 }
 
 function woCurrent() { return WO.items[WO.i]; }
@@ -988,11 +1047,11 @@ function targetReps(ex) {
   const m = String(ex.reps).match(/^(\d+)(?:–(\d+))?(?:\/\S+)?$/);
   return m ? +(m[2] || m[1]) : null;
 }
-function woRepAdj(d) {
+function woRepAdj(d) { setTimeout(saveWO, 0);
   WO.cur = Math.max(0, Math.min(99, WO.cur + d));
   const el = document.getElementById('woRepN'); if (el) el.textContent = WO.cur;
 }
-function woLastAdj(d) {
+function woLastAdj(d) { setTimeout(saveWO, 0);
   const arr = WO.reps[WO.lastEx]; if (!arr || !arr.length) return;
   arr[arr.length - 1] = Math.max(0, Math.min(99, arr[arr.length - 1] + d));
   const el = document.getElementById('woLastN'); if (el) el.textContent = arr[arr.length - 1];
@@ -1047,7 +1106,7 @@ function woSetDone() {
 }
 function woFinishExercise(doneSets) {
   const ex = woCurrent();
-  lsSet(doneKey(selIdx, ex.id), '1');
+  lsSet(`rh_done_${WO.date}_${ex.id}`, '1');
   const w = woLogText(ex, doneSets);
   WO.logged = { id: ex.id, doneSets, saved: !!(ex.log && w) };
   if (ex.log && w) { const arr = getLog(ex.id); arr.unshift({ value: w, date: new Date().toISOString() }); if (arr.length > 10) arr.pop(); setLog(ex.id, arr); }
@@ -1072,12 +1131,16 @@ function woSkipExercise() {
   WO.phase = 'work'; renderWO();
 }
 function woStartRest(sec, nextTxt) { WO.phase = 'rest'; WO.restTotal = sec; WO.restEnd = Date.now() + sec * 1000; WO.nextTxt = nextTxt; renderWO(); }
-function woAdjust(d) { WO.restEnd += d * 1000; WO.restTotal = Math.max(WO.restTotal + d, 1); tickWO(); }
+function woAdjust(d) { setTimeout(saveWO, 0); WO.restEnd += d * 1000; WO.restTotal = Math.max(WO.restTotal + d, 1); tickWO(); }
 function woEndRest() { WO.phase = 'work'; renderWO(); }
 function woDone() { WO.phase = 'done'; WO.end = Date.now(); renderWO(); toast('Sessió completada! 💪'); }
 
 function tickWO() {
   if (!WO) return;
+  if (woHidden && WO.phase === 'rest') {
+    const bt = document.getElementById('woBarT');
+    if (bt) bt.textContent = mmss(Math.ceil((WO.restEnd - Date.now()) / 1000));
+  }
   const el = document.getElementById('woElapsed');
   if (el) el.textContent = mmss(((WO.end || Date.now()) - WO.start) / 1000);
   if (WO.phase !== 'rest') return;
@@ -1085,19 +1148,21 @@ function tickWO() {
   const t = document.getElementById('woTime'), c = document.getElementById('woRing');
   if (t) t.textContent = mmss(Math.ceil(left));
   if (c) c.style.strokeDashoffset = String(565.5 * (1 - Math.max(0, left) / WO.restTotal));
-  if (left <= 0) { beep(); woEndRest(); }
+  if (left <= 0) { beep(); woEndRest(); if (woHidden) { renderWOBar(); toast('Descans acabat! Torna a l\'entrenament'); } }
 }
 
 function renderWO() {
   const el = document.getElementById('wo');
   if (!WO) return;
+  setTimeout(saveWO, 0);
   const n = WO.items.length;
   const pct = Math.round(WO.i / n * 100);
   const top = `
     <div class="wo-top">
-      <button class="wo-x" onclick="exitWorkout()" aria-label="Surt">✕</button>
+      <button class="wo-x" onclick="minimizeWO()" aria-label="Minimitza">⌄</button>
       <div class="wo-prog"><div style="width:${pct}%;background:${WO.color}"></div></div>
       <span class="wo-el" id="woElapsed">${mmss((Date.now() - WO.start) / 1000)}</span>
+      ${WO.phase !== 'done' ? `<button class="wo-end${woExitArmed ? ' armed' : ''}" onclick="exitWorkout()">${woExitArmed ? 'Segur?' : 'Acaba'}</button>` : ''}
     </div>`;
 
   if (WO.phase === 'done') {
@@ -1106,7 +1171,7 @@ function renderWO() {
         <div class="wo-big">💪</div>
         <h2 class="wo-h">Entrenament fet!</h2>
         <p class="wo-p">${WO.title} · ${n} exercicis · ${mmss((WO.end - WO.start) / 1000)}</p>
-        <button class="wo-main" style="background:${WO.color}" onclick="exitWorkout()">Tanca</button>
+        <button class="wo-main" style="background:${WO.color}" onclick="exitWorkout(true)">Tanca</button>
       </div>`;
     return;
   }
@@ -1166,7 +1231,7 @@ function renderWO() {
       <p class="wo-p">${ex.note}</p>
       ${ex.log && gym ? `
         <label class="wo-wl">Pes ${last ? `<span>· l'últim: ${last.value}</span>` : ''}</label>
-        <input id="woW" class="wo-in" type="text" value="${String(wv).replace(/"/g, '&quot;')}" placeholder="ex: 40kg" oninput="WO.weights['${ex.id}']=this.value">` : ''}
+        <input id="woW" class="wo-in" type="text" value="${String(wv).replace(/"/g, '&quot;')}" placeholder="ex: 40kg" oninput="WO.weights['${ex.id}']=this.value;saveWO()">` : ''}
       <div class="wo-actions">
         ${gym && tgt !== null ? `
         <div class="wo-reps">
@@ -1409,6 +1474,7 @@ function resetCounter() {
   renderSheet(); renderHeader(); toast('Reiniciat. Comença de nou avui.');
 }
 
+loadWO();
 renderAll();
 </script>
 </body>
