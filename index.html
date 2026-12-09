@@ -362,6 +362,8 @@ const EX = {
   soleus:    { id:"soleus-a", name:"Bessons asseguda (sòleo)", sets:"3", reps:"12–15", rest:'60"', note:"Pes sobre els genolls. El sòleo és el que treballa a les pujades llargues.", log:true },
   pallof:    { id:"pallof-dll", name:"Pallof Press", sets:"3", reps:"10/costat", rest:'45"', note:"Banda o polia. Core antirotacional.", log:true },
   stepdown:  { id:"stepdown-b", name:"Baixada excèntrica de graó", sets:"3", reps:"8/cama", rest:'60"', note:"Baixa en 4 s, genoll alineat. Prepara les cames per a les baixades.", priority:true, log:true },
+  stepUpDown:{ id:"stepup-dv", name:"Step-up amb baixada lenta", sets:"3", reps:"8/cama", rest:'75"', note:"Puja empenyent amb el taló de la cama de dalt (sense impulsar-te amb la de terra) i baixa per la mateixa cama en 4 s. Genoll alineat amb els dits. Pujades i baixades en un sol exercici.", priority:true, log:true },
+  slRdl:     { id:"rdl1-b", name:"Pes mort romanès a una cama", sets:"3", reps:"8/cama", rest:'60"', note:"Manuella a la mà contrària a la cama de suport. Maluc enrere, esquena recta i la cama de darrere allargada. Equilibri, turmell i cul: clau per al terreny tècnic.", log:true },
   bss:       { id:"bss-dll", name:"Bulgarian Split Squat", sets:"3", reps:"8/cama", rest:'90"', note:"Peu del darrere en banc. Control a la baixada.", log:true },
   nordic:    { id:"nordic-b", name:"Nordic o pont d'isquios", sets:"3", reps:"6–8", rest:'75"', note:"A una cama si fas pont. Isquios forts = baixades més segures.", log:true },
   monster:   { id:"monster-b", name:"Monster Walk amb goma", sets:"3", reps:"15 passes", rest:'30"', note:"Gluti mitjà. Estabilitat de genoll i maluc.", log:true },
@@ -404,7 +406,7 @@ const PHASES = [
         { items:[ warm("escalfament-dm","5 min"), run("z2-dm","Rodatge Z2","45–60 min","Pots parlar en frases. Millor per terreny tou.", {priority:true}), EX.calfStretch ] } ] },
       SUPERIOR,
       { id:"dj", title:"Força B + Z2", type:"MIX", blocks:[
-        { label:"Força B · excèntrics", items:[WARM_GYM, EX.stepdown, v(EX.stepup,{rest:'75"'}), v(EX.nordic,{rest:'60"'}), v(EX.monster,{sets:"2"}), EX.tibial, v(EX.sidePlank,{sets:"2", rest:'30"'})] },
+        { label:"Força B · excèntrics", items:[WARM_GYM, EX.stepUpDown, EX.slRdl, v(EX.nordic,{rest:'60"'}), v(EX.monster,{sets:"2"}), EX.tibial, v(EX.sidePlank,{sets:"2", rest:'30"'})] },
         { label:"Cardio", items:[ run("z2-dj","Z2 + 6 progressius","20 min + 6 × 20\"","Progressius al final, suaus, no esprints.", {priority:true}) ] } ] },
       REST("dv"),
       { id:"ds", title:"Sortida llarga", type:"MNT", hint:"Muntanya, ritme de conversa. Camina les pujades fortes.", blocks:[
@@ -436,7 +438,7 @@ const PHASES = [
         { items:[ run("z2-dc","Rodatge Z2","45–60 min","Suau de veritat.", {priority:true}) ] },
         { label:"Opcional · tren superior", items:[EX.pullup, EX.row, EX.farmer, EX.deadbug] } ] },
       { id:"dj", title:"Força B + Z2", type:"MIX", blocks:[
-        { label:"Força B · excèntrics i salts", items:[WARM_GYM, EX.stepdown, v(EX.stepup,{rest:'75"'}), v(EX.nordic,{rest:'60"'}), EX.boxjump, v(EX.monster,{sets:"2"}), EX.tibial] },
+        { label:"Força B · excèntrics i salts", items:[WARM_GYM, EX.stepUpDown, EX.slRdl, v(EX.nordic,{rest:'60"'}), EX.boxjump, v(EX.monster,{sets:"2"}), EX.tibial] },
         { label:"Cardio", items:[ run("z2-dj","Rodatge Z2","20 min","Després de la força, suau.") ] } ] },
       REST("dv"),
       { id:"ds", title:"Llarga amb desnivell", type:"MNT", hint:"Menja cada 30–40 min (comença per 60 g d'hidrats/h). Bastons a les pujades.", blocks:[
