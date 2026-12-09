@@ -297,6 +297,11 @@
   .hexd { background: var(--soft); border-radius: 0 0 10px 10px; padding: 0 10px 10px; margin-top: -6px; }
   .hchart { display: block; width: 100%; height: auto; background: #fff; border-radius: 8px; margin-bottom: 4px; }
 
+  .tgl { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+  .tgl input { width: 22px; height: 22px; margin-top: 2px; accent-color: #141414; flex-shrink: 0; }
+  .tgl span { font-size: 12.5px; color: #666; line-height: 1.5; }
+  .tgl b { color: var(--dark); font-size: 14px; }
+
   .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -562,7 +567,26 @@ function phaseForDate(d) { for (const p of PHASES) if (d <= d0(p.end)) return p;
 function currentPhaseId() { return phaseForDate(today()).id; }
 function weekPhase() { return phaseForDate(new Date(mondayOf().getTime() + 3 * DAY_MS)); }
 function planFor(p) { return (mode === 'minima' && p.minima) ? p.minima : p.completa; }
-function sessionAt(p, idx) { return planFor(p).find(d => d.id === DAY_IDS[idx]) || null; }
+// Llarga en diumenge: dilluns descans, força dimarts i divendres, dissabte suau (tarda), diumenge llarga.
+// Cada posició diu de quin dia del pla original surt la sessió.
+const SUNDAY_MAP = [4, 0, 1, 2, 3, 6, 5];
+function longSunday() { return lsGet('rh_longsun', '1') === '1'; }
+function longSundayFrom() { return lsGet('rh_longsun_from', '2026-12-14'); }
+function sundayModeFor(p) { return longSunday() && p.id !== 'afin' && iso(mondayOf()) >= longSundayFrom(); }
+function sessionAt(p, idx) {
+  const src = sundayModeFor(p) ? SUNDAY_MAP[idx] : idx;
+  const s = planFor(p).find(d => d.id === DAY_IDS[src]) || null;
+  if (s && sundayModeFor(p) && idx === 5 && s.type !== 'REST') {
+    if (s.title === 'Dia encadenat') return { ...s, title: 'Sortida mitjana', hint: 'Ritme fàcil. Demà toca la llarga. A partir de les 15 h.' };
+    return { ...s, hint: (s.hint ? s.hint + ' ' : '') + 'A partir de les 15 h.' };
+  }
+  return s;
+}
+function setLongSunday(on) {
+  lsSet('rh_longsun', on ? '1' : '0');
+  lsSet('rh_longsun_from', iso(mondayOf(0)));
+  renderAll(); toast(on ? 'Llarga en diumenge activada' : 'Llarga en dissabte');
+}
 function doneKey(idx, exId) { return `rh_done_${dateOfIdx(idx)}_${exId}`; }
 function isDone(idx, exId) { return lsGet(doneKey(idx, exId), null) === '1'; }
 function allItems(s) { return s ? s.blocks.flatMap(b => b.items) : []; }
@@ -837,6 +861,15 @@ function renderInfo() {
       <div class="dbody">
         ${ZONES.map(z => `<div class="zone"><span class="z">${z[0]}</span><span>${z[1]}</span><span class="p">${z[2]}</span></div>`).join('')}
         <p style="margin-top:8px;font-size:12px;color:#999">% de la FC de llindar: la mitjana dels últims 20' d'un test de 30' a tope en pujada.</p>
+      </div>
+    </details>
+    <details>
+      <summary>⚙️ Ajustos de la setmana</summary>
+      <div class="dbody">
+        <label class="tgl">
+          <input type="checkbox" ${longSunday() ? 'checked' : ''} onchange="setLongSunday(this.checked)">
+          <span><b>Sortida llarga en diumenge</b><br>Dl descans · Dm força · Dc running · Dj Z2 · Dv força · Ds suau (a partir de les 15 h) · Dg llarga. No s'aplica a les 3 setmanes d'afinament, perquè la cursa és en dissabte.</span>
+        </label>
       </div>
     </details>
     <details>
