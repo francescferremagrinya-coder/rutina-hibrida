@@ -399,25 +399,25 @@ const PHASES = [
     focus:"Volum suau en Z2, força pesant de cames i treball de peu. Construir el motor i les estructures.",
     note:"Clau d'aquesta fase: que la sortida llarga sigui realment suau. Si acabes la fase fent 3 h de muntanya en Z2 sense molèsties, la base està feta.",
     completa:[
-      { id:"dl", title:"Força A + Z1", type:"MIX", blocks:[
+      { id:"dl", title:"Força A", type:"GYM", blocks:[
         { label:"Força A · cames", items:[WARM_GYM, EX.squat, EX.rdl, v(EX.hipThrust,{sets:"3", rest:'75"'}), EX.rathleff, v(EX.soleus,{sets:"2", rest:'45"'})] },
-        { label:"Cardio", items:[ run("z1-dl","Bici o rodatge Z1","15 min","Molt suau, per soltar cames.") ] } ] },
+        { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       { id:"dm", title:"Rodatge suau", type:"RUN", blocks:[
         { items:[ warm("escalfament-dm","5 min"), run("z2-dm","Rodatge Z2","45–60 min","Pots parlar en frases. Millor per terreny tou.", {priority:true}), EX.calfStretch ] } ] },
       SUPERIOR,
-      { id:"dj", title:"Força B + Z2", type:"MIX", blocks:[
+      { id:"dj", title:"Força B", type:"GYM", blocks:[
         { label:"Força B · excèntrics", items:[WARM_GYM, EX.stepUpDown, EX.slRdl, v(EX.nordic,{rest:'60"'}), v(EX.monster,{sets:"2"}), EX.tibial, v(EX.sidePlank,{sets:"2", rest:'30"'})] },
-        { label:"Cardio", items:[ run("z2-dj","Z2 + 6 progressius","20 min + 6 × 20\"","Progressius al final, suaus, no esprints.", {priority:true}) ] } ] },
+        { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       REST("dv"),
       { id:"ds", title:"Sortida llarga", type:"MNT", hint:"Muntanya, ritme de conversa. Camina les pujades fortes.", blocks:[
         { items:[ run("llarga-ds","Llarga Z1–Z2","2–3 h","Amb el suport plantar. Menja alguna cosa cada 40 min.", {priority:true}) ] } ] },
       { id:"dg", title:"Suau o bici", type:"RUN", blocks:[
-        { items:[ run("suau-dg","Rodatge suau o bici","45 min / 1 h bici","Cames lleugeres. Si estan carregades, bici."), ...PEU.items ] } ] },
+        { items:[ run("suau-dg","Rodatge suau o bici","1 h / 1 h 15 bici","Cames lleugeres. Si estan carregades, bici."), ...PEU.items ] } ] },
     ],
     minima:[
-      { id:"dl", title:"Força A + Z2", type:"MIX", blocks:[
+      { id:"dl", title:"Força A", type:"GYM", blocks:[
         { label:"Força A", items:[WARM_GYM, EX.squat, EX.rdl, v(EX.stepup,{rest:'75"'}), EX.rathleff] },
-        { label:"Cardio", items:[ run("z2-min-dl","Rodatge Z2","20 min","Suau, després de la força.") ] } ] },
+        { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       { id:"dj", title:"Qualitat curta", type:"RUN", blocks:[
         { items:[ warm("esc-dj"), run("pujades-min-dj","Z2 amb pujades curtes","45 min · 6 × 1' Z4","Pujades d'1 minut fortes, baixar trotant.", {priority:true}) ] } ] },
       { id:"ds", title:"Sortida llarga", type:"MNT", hint:"La sessió que no et pots saltar.", blocks:[
@@ -437,19 +437,19 @@ const PHASES = [
       { id:"dc", title:"Rodatge Z2", type:"RUN", blocks:[
         { items:[ run("z2-dc","Rodatge Z2","45–60 min","Suau de veritat.", {priority:true}) ] },
         { label:"Opcional · tren superior", items:[EX.pullup, EX.row, EX.farmer, EX.deadbug] } ] },
-      { id:"dj", title:"Força B + Z2", type:"MIX", blocks:[
+      { id:"dj", title:"Força B", type:"GYM", blocks:[
         { label:"Força B · excèntrics i salts", items:[WARM_GYM, EX.stepUpDown, EX.slRdl, v(EX.nordic,{rest:'60"'}), EX.boxjump, v(EX.monster,{sets:"2"}), EX.tibial] },
-        { label:"Cardio", items:[ run("z2-dj","Rodatge Z2","20 min","Després de la força, suau.") ] } ] },
+        { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       REST("dv"),
       { id:"ds", title:"Llarga amb desnivell", type:"MNT", hint:"Menja cada 30–40 min (comença per 60 g d'hidrats/h). Bastons a les pujades.", blocks:[
         { items:[ run("llarga-ds","Llarga Z1–Z2","3,5–5 h · 1.000–1.800 m+","Practica el menjar i els bastons.", {priority:true}) ] } ] },
       { id:"dg", title:"Suau per terreny tou", type:"RUN", blocks:[
-        { items:[ run("suau-dg","Rodatge suau","1–1,5 h","Amb cames cansades del dissabte: és part de l'entrenament."), ...PEU.items ] } ] },
+        { items:[ run("suau-dg","Rodatge suau","1 h 15 – 1 h 45","Ritme fàcil per terreny tou."), ...PEU.items ] } ] },
     ],
     minima:[
-      { id:"dl", title:"Força A + Z2", type:"MIX", blocks:[
+      { id:"dl", title:"Força A", type:"GYM", blocks:[
         { label:"Força A", items:[WARM_GYM, EX.squat, EX.rdl, EX.stepdown, EX.rathleff] },
-        { label:"Cardio", items:[ run("z2-min-dl","Rodatge Z2","20 min","Suau.") ] } ] },
+        { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       { id:"dm", title:"Pujades", type:"RUN", blocks:[
         { items:[ warm("esc-dm"), run("pujades-dm","Pujades Z4","6–8 × 3'","O 3 × 10' Z3–Z4 des de l'abril.", {priority:true}) ] } ] },
       { id:"ds", title:"Llarga amb desnivell", type:"MNT", blocks:[
@@ -477,9 +477,9 @@ const PHASES = [
         { items:[ run("encadenat-dg","Suau amb cames cansades","2–3 h","Simula la segona meitat de la cursa. Ritme fàcil.", {priority:true}) ] } ] },
     ],
     minima:[
-      { id:"dl", title:"Força + Z2", type:"MIX", blocks:[
+      { id:"dl", title:"Força", type:"GYM", blocks:[
         { label:"Força", items:[ WARM_GYM, v(EX.squat,{sets:"3", reps:"5"}), v(EX.stepdown,{sets:"2"}), v(EX.calf,{sets:"2"}), EX.rathleff ] },
-        { label:"Cardio", items:[ run("z2-min-dl","Rodatge Z2","30 min","Suau.") ] } ] },
+        { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       { id:"dm", title:"Llindar en pujada", type:"RUN", blocks:[
         { items:[ warm("esc-dm"), run("llindar-dm","Llindar Z3 amb bastons","3 × 12'","A ritme de cursa. 3' de recuperació.", {priority:true}) ] } ] },
       { id:"ds", title:"Llarga al Pirineu", type:"MNT", blocks:[
@@ -594,7 +594,7 @@ function setLongSunday(on) {
 }
 function doneKey(idx, exId) { return `rh_done_${dateOfIdx(idx)}_${exId}`; }
 function isDone(idx, exId) { return lsGet(doneKey(idx, exId), null) === '1'; }
-function allItems(s) { return s ? s.blocks.flatMap(b => b.items) : []; }
+function allItems(s) { return s ? s.blocks.filter(b => !(b.label || '').startsWith('Opcional')).flatMap(b => b.items) : []; }
 function doneCount(idx, s) { return allItems(s).filter(ex => isDone(idx, ex.id)).length; }
 
 // ---------- Objectius (calendari) ----------
