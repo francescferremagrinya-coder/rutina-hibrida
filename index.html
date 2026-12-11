@@ -302,6 +302,20 @@
   .tgl span { font-size: 12.5px; color: #666; line-height: 1.5; }
   .tgl b { color: var(--dark); font-size: 14px; }
 
+  .addfree { width: 100%; margin-top: 14px; border: 2px dashed #cfcec8; background: none; border-radius: 14px; padding: 14px; font-size: 14px; font-weight: 700; color: #555; cursor: pointer; font-family: inherit; }
+  .addfree small { display: block; font-weight: 400; font-size: 11.5px; color: #999; margin-top: 2px; }
+  .frin { width: 100%; padding: 10px 12px; border: 1px solid #e4e3de; border-radius: 10px; font-size: 14px; background: var(--soft); font-family: inherit; }
+  .frtpl { display: flex; flex-wrap: wrap; gap: 6px; }
+  .frtpl button { border: 1px solid #e4e3de; background: #fff; border-radius: 16px; padding: 7px 12px; font-size: 12.5px; cursor: pointer; font-family: inherit; }
+  .frlist { display: flex; flex-direction: column; gap: 6px; }
+  .fritem { background: var(--soft); border-radius: 10px; padding: 9px 10px; }
+  .frname { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; font-weight: 700; }
+  .frname button { border: none; background: none; color: #bbb; font-size: 18px; cursor: pointer; }
+  .frfields { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 6px; margin-top: 6px; }
+  .frfields span { display: flex; flex-direction: column; }
+  .frfields input { width: 100%; padding: 7px 8px; border: 1px solid #e4e3de; border-radius: 8px; font-family: 'DM Mono', monospace; font-size: 13px; background: #fff; }
+  .frfields small { font-size: 10px; color: #aaa; margin-top: 2px; }
+
   .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -790,7 +804,7 @@ function renderSession() {
         <h2>${s ? s.title : 'Dia lliure'}</h2>
         <div class="big-ic">😴</div>
         <div class="hint">${s ? s.hint : (mode === 'minima' ? 'Setmana mínima: avui no toca res. Si tens temps i ganes, camina una estona.' : 'Descansa.')}</div>
-      </div>`;
+      </div>` + freeBlockHTML(dIso);
     return;
   }
 
@@ -817,7 +831,7 @@ function renderSession() {
       ${items.some(ex => ex.sets !== '—') ? `<button class="startwo" style="color:${color}" onclick="startWorkout()">▶ ${WO && WO.phase !== 'done' && WO.date !== dIso ? "Torna a l'entrenament en marxa" : ((WO && WO.phase !== 'done') || (done && done < items.length) ? 'Continua' : 'Comença') + " l'entrenament"}</button>` : ''}
     </div>
     <div class="list">${rows}</div>
-    ${s.ev ? `<button class="editev" onclick="openCalendar('${s.ev.date}')">Edita l'objectiu</button>` : ''}`;
+    ${s.ev ? `<button class="editev" onclick="openCalendar('${s.ev.date}')">Edita l'objectiu</button>` : ''}` + freeBlockHTML(dIso);
 }
 
 function specOf(ex) {
@@ -1052,13 +1066,13 @@ function beep() {
 async function keepAwake() { try { if ('wakeLock' in navigator) woWake = await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (WO && document.visibilityState === 'visible') keepAwake(); });
 
-function startWorkout() {
-  const s = effectiveSession(selIdx);
+function startWorkout(kind) {
+  const s = kind === 'free' ? freeSession(dateOfIdx(selIdx)) : effectiveSession(selIdx);
   let items = allItems(s).filter(ex => !isDone(selIdx, ex.id));
   if (!items.length) items = allItems(s);
   try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch {}
   if (WO && WO.phase !== 'done') { restoreWO(); return; }
-  WO = { items, i: 0, set: 1, phase: 'work', start: Date.now(), color: s.color || T[s.type].color, weights: {}, sets: {}, reps: {}, cur: null, title: s.title, date: dateOfIdx(selIdx) };
+  WO = { items, i: 0, set: 1, phase: 'work', start: Date.now(), color: s.color || T[s.type].color, weights: {}, sets: {}, reps: {}, cur: null, title: s.title, date: dateOfIdx(selIdx), free: kind === 'free' };
   keepAwake();
   restoreWO();
   clearInterval(woTick); woTick = setInterval(tickWO, 250);
@@ -1604,6 +1618,131 @@ function estItemSec(ex) {
 function estMinutes(s) {
   if (!s) return 0;
   return Math.round(s.blocks.filter(b => !(b.label || '').startsWith('Opcional')).flatMap(b => b.items).reduce((a, ex) => a + estItemSec(ex), 0) / 60);
+}
+
+// ---------- Sessió lliure ----------
+const FREE_COLOR = '#0f766e';
+const EXTRA_EX = {
+  bench:    { id:"press-banca", name:"Press de banca", sets:"4", reps:"6–8", rest:"2'", note:"Escàpules enrere i avall, peus a terra. Deixa't 1–2 reps a la recambra.", log:true },
+  laterals: { id:"elev-laterals", name:"Elevacions laterals", sets:"3", reps:"12–15", rest:'60"', note:"Poc pes, sense balancejar. Baixada controlada.", log:true },
+  triceps:  { id:"triceps", name:"Tríceps a la corriola o fondos", sets:"3", reps:"10–12", rest:'60"', note:"Colzes quiets, extensió completa.", log:true },
+  facepull: { id:"facepull", name:"Facepull", sets:"2", reps:"15", rest:'45"', note:"Tira cap a la cara obrint els colzes. Salut d'espatlles.", log:true },
+  curl:     { id:"curl-biceps", name:"Curl de bíceps", sets:"3", reps:"10–12", rest:'60"', note:"Sense balancejar el cos.", log:true },
+  military: { id:"press-militar", name:"Press militar", sets:"3", reps:"8–10", rest:'90"', note:"Dret o assegut, abdomen actiu.", log:true },
+};
+const FREE_TEMPLATES = [
+  { name:"Pit, espatlla i tríceps", items:[EXTRA_EX.bench, EXTRA_EX.laterals, EXTRA_EX.triceps, EXTRA_EX.facepull] },
+  { name:"Esquena i bíceps", items:[v(EX.pullup,{sets:"4"}), EX.row, EXTRA_EX.curl, EXTRA_EX.facepull] },
+  { name:"Core", items:[EX.deadbug, EX.pallof, EX.sidePlank, EX.farmer] },
+];
+function freeLibrary() {
+  const all = Object.values(EXTRA_EX).concat(Object.values(EX).filter(e => e.sets !== '—'));
+  const seen = new Set(); return all.filter(e => !seen.has(e.id) && seen.add(e.id)).sort((a, b) => a.name.localeCompare(b.name, 'ca'));
+}
+function attr(x) { return String(x ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+function getFree(dIso) { try { return JSON.parse(lsGet('rh_free_' + dIso, 'null')); } catch { return null; } }
+function freeSession(dIso) {
+  const f = getFree(dIso); if (!f || !f.items || !f.items.length) return null;
+  return { id: 'free', title: f.title || 'Sessió lliure', type: 'GYM', color: FREE_COLOR, blocks: [{ items: f.items.map(x => ({ note: '', log: true, ...x })) }] };
+}
+
+function freeBlockHTML(dIso) {
+  const s = freeSession(dIso);
+  if (!s) return `<button class="addfree" onclick="openFree()">＋ Sessió lliure <small>registra un entrenament fora del pla</small></button>`;
+  const items = allItems(s), done = doneCount(selIdx, s);
+  const pct = Math.round(done / items.length * 100);
+  const running = WO && WO.phase !== 'done';
+  return `
+    <div class="hero" style="background:${FREE_COLOR};margin-top:16px">
+      <div class="when">Sessió lliure · ≈ ${estMinutes(s)} min</div>
+      <h2>${s.title}</h2>
+      <div class="big-ic">💪</div>
+      <div class="progress"><div class="track"><div class="fill" style="width:${pct}%"></div></div><div class="txt">${done}/${items.length}</div></div>
+      <button class="startwo" style="color:${FREE_COLOR}" onclick="startWorkout('free')">▶ ${running ? (WO.free ? 'Continua' : "Torna a l'entrenament en marxa") : (done && done < items.length ? 'Continua' : 'Comença') + " l'entrenament"}</button>
+    </div>
+    <div class="list">${items.map(ex => rowHTML(ex, FREE_COLOR)).join('')}</div>
+    <button class="editev" onclick="openFree()">Edita la sessió lliure</button>`;
+}
+
+let freeDraft = null, freeArmed = false;
+function openFree() {
+  const dIso = dateOfIdx(selIdx);
+  const f = getFree(dIso);
+  freeDraft = f ? JSON.parse(JSON.stringify(f)) : { title: 'Sessió lliure', items: [] };
+  freeArmed = false; sheetId = '__free';
+  renderFree();
+  document.getElementById('sheet').classList.add('show', 'tall');
+  document.getElementById('sheetBg').classList.add('show');
+}
+function freeSync() {
+  const t = document.getElementById('frTitle'); if (t) freeDraft.title = t.value;
+  freeDraft.items.forEach((x, i) => ['sets', 'reps', 'rest'].forEach(k => { const el = document.getElementById(`fr-${k}-${i}`); if (el) x[k] = el.value.trim() || '—'; }));
+}
+function freeTemplate(i) { freeSync(); const tp = FREE_TEMPLATES[i]; freeDraft.title = tp.name; freeDraft.items = tp.items.map(x => ({ id: x.id, name: x.name, sets: x.sets, reps: x.reps, rest: x.rest, note: x.note })); renderFree(); }
+function freeAdd(sel) {
+  freeSync();
+  const val = sel.value; sel.value = '';
+  if (!val) return;
+  if (val === '__custom') {
+    document.getElementById('frCustom').style.display = 'flex'; document.getElementById('frCustomIn').focus(); return;
+  }
+  const ex = freeLibrary().find(e => e.id === val);
+  if (ex && !freeDraft.items.some(x => x.id === ex.id)) freeDraft.items.push({ id: ex.id, name: ex.name, sets: ex.sets, reps: ex.reps, rest: ex.rest, note: ex.note });
+  renderFree();
+}
+function freeAddCustom() {
+  freeSync();
+  const name = document.getElementById('frCustomIn').value.trim(); if (!name) return;
+  const id = 'lliure-' + name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (!freeDraft.items.some(x => x.id === id)) freeDraft.items.push({ id, name, sets: '3', reps: '10', rest: '60"', note: '' });
+  renderFree();
+}
+function freeRemove(i) { freeSync(); freeDraft.items.splice(i, 1); renderFree(); }
+function freeSave() {
+  freeSync();
+  const dIso = dateOfIdx(selIdx);
+  if (!freeDraft.items.length) { lsDel('rh_free_' + dIso); } else lsSet('rh_free_' + dIso, JSON.stringify(freeDraft));
+  closeSheet(); renderWeek(); renderSession(); toast('Sessió lliure desada');
+}
+function freeDelete() {
+  if (!freeArmed) { freeArmed = true; renderFree(); setTimeout(() => { if (freeArmed && sheetId === '__free') { freeArmed = false; renderFree(); } }, 3000); return; }
+  lsDel('rh_free_' + dateOfIdx(selIdx)); closeSheet(); renderWeek(); renderSession(); toast('Sessió lliure esborrada');
+}
+function renderFree() {
+  const lib = freeLibrary();
+  const exists = !!getFree(dateOfIdx(selIdx));
+  document.getElementById('sheet').innerHTML = `
+    <h3>💪 Sessió lliure</h3>
+    <div class="meta">${DAY_LONG[selIdx]} ${d0(dateOfIdx(selIdx)).getDate()} · fora del pla</div>
+    <label>Nom</label>
+    <input id="frTitle" class="frin" type="text" value="${(freeDraft.title || '').replace(/"/g, '&quot;')}">
+    <label>Plantilles</label>
+    <div class="frtpl">${FREE_TEMPLATES.map((t, i) => `<button onclick="freeTemplate(${i})">${t.name}</button>`).join('')}</div>
+    <label>Exercicis</label>
+    <div class="frlist">${freeDraft.items.length ? freeDraft.items.map((x, i) => `
+      <div class="fritem">
+        <div class="frname">${x.name}<button onclick="freeRemove(${i})" aria-label="Treu">×</button></div>
+        <div class="frfields">
+          <span><input id="fr-sets-${i}" value="${attr(x.sets)}" inputmode="numeric"><small>sèries</small></span>
+          <span><input id="fr-reps-${i}" value="${attr(x.reps)}"><small>reps</small></span>
+          <span><input id="fr-rest-${i}" value="${attr(x.rest)}"><small>descans</small></span>
+        </div>
+      </div>`).join('') : '<div class="whint">Tria una plantilla o afegeix exercicis.</div>'}
+    </div>
+    <select class="frin" onchange="freeAdd(this)" style="margin-top:8px">
+      <option value="">＋ Afegeix un exercici…</option>
+      ${lib.map(e => `<option value="${e.id}">${e.name}</option>`).join('')}
+      <option value="__custom">Un altre (escriu el nom)…</option>
+    </select>
+    <div id="frCustom" class="wrow" style="display:none">
+      <input id="frCustomIn" type="text" placeholder="Nom de l'exercici" onkeydown="if(event.key==='Enter')freeAddCustom()">
+      <button onclick="freeAddCustom()">Afegeix</button>
+    </div>
+    <div class="whint">Descans en segons ("60\\"") o minuts ("2'"). El temporitzador del mode entrenament el fa servir.</div>
+    <div class="btns">
+      ${exists ? `<button class="b-sec${freeArmed ? ' armed' : ''}" onclick="freeDelete()">${freeArmed ? 'Segur?' : 'Esborra'}</button>` : `<button class="b-sec" onclick="closeSheet()">Cancel·la</button>`}
+      <button class="b-main" onclick="freeSave()">Desa</button>
+    </div>`;
 }
 
 // ---------- Comptadors ----------
