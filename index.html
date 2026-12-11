@@ -373,6 +373,7 @@ const EX = {
   rathleff:  { id:"rathleff", name:"Talons amb dits estirats", sets:"3", reps:"8–12", rest:'60"', note:"Sobre un graó, tovallola enrotllada sota els dits. 3 s puja, 2 s dalt, 3 s baixa. Quan sigui fàcil, a una cama i amb motxilla.", priority:true, log:true },
   shortFoot: { id:"peu-curt", name:"Peu curt", sets:"3", reps:"10 × 5 s", rest:"—", note:"Escurça l'arc sense arrugar els dits." },
   calfStretch:{ id:"estiraments-dm", name:"Estiraments bessó i sòleo", sets:"—", reps:"2 × 30 s", rest:"—", note:"Genoll estirat i flexionat." },
+  pushup:    { id:"flexions", name:"Flexions", sets:"3", reps:"10–15", rest:'60"', note:"Cos en línia, pit fins a prop de terra. Si en fas més de 15 fàcils, posa els peus elevats o un disc a l'esquena.", log:true },
   pullup:    { id:"dominades-dc", name:"Dominades / Lat Pulldown", sets:"4", reps:"6–8", rest:'90"', note:"Omòplats actius. Útil amb motxilla i bastons.", log:true },
   press:     { id:"press-dc", name:"Press inclinat manuelles", sets:"3", reps:"10", rest:'75"', note:"Inclinat 30°.", log:true },
   row:       { id:"rem-dc", name:"Rem en polia baixa", sets:"3", reps:"12", rest:'75"', note:"Tira del colze. Omòplats junts al final.", log:true },
@@ -401,12 +402,14 @@ const PHASES = [
     completa:[
       { id:"dl", title:"Força A", type:"GYM", blocks:[
         { label:"Força A · cames", items:[WARM_GYM, EX.squat, EX.rdl, v(EX.hipThrust,{sets:"3", rest:'75"'}), EX.rathleff, v(EX.soleus,{sets:"2", rest:'45"'})] },
+        { label:"Tren superior · empènyer", items:[ v(EX.press,{rest:'60"'}), EX.pushup ] },
         { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       { id:"dm", title:"Rodatge suau", type:"RUN", blocks:[
         { items:[ warm("escalfament-dm","5 min"), run("z2-dm","Rodatge Z2","45–60 min","Pots parlar en frases. Millor per terreny tou.", {priority:true}), EX.calfStretch ] } ] },
       SUPERIOR,
       { id:"dj", title:"Força B", type:"GYM", blocks:[
         { label:"Força B · excèntrics", items:[WARM_GYM, EX.stepUpDown, EX.slRdl, v(EX.nordic,{rest:'60"'}), v(EX.monster,{sets:"2"}), EX.tibial, v(EX.sidePlank,{sets:"2", rest:'30"'})] },
+        { label:"Tren superior · estirar", items:[ v(EX.pullup,{sets:"3"}), v(EX.row,{rest:'60"'}) ] },
         { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       REST("dv"),
       { id:"ds", title:"Sortida llarga", type:"MNT", hint:"Muntanya, ritme de conversa. Camina les pujades fortes.", blocks:[
@@ -417,6 +420,7 @@ const PHASES = [
     minima:[
       { id:"dl", title:"Força A", type:"GYM", blocks:[
         { label:"Força A", items:[WARM_GYM, EX.squat, EX.rdl, v(EX.stepup,{rest:'75"'}), EX.rathleff] },
+        { label:"Tren superior", items:[ v(EX.press,{sets:"2", rest:'60"'}), v(EX.row,{sets:"2", rest:'60"'}) ] },
         { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       { id:"dj", title:"Qualitat curta", type:"RUN", blocks:[
         { items:[ warm("esc-dj"), run("pujades-min-dj","Z2 amb pujades curtes","45 min · 6 × 1' Z4","Pujades d'1 minut fortes, baixar trotant.", {priority:true}) ] } ] },
@@ -431,7 +435,7 @@ const PHASES = [
     note:"Cursa test: una marató de muntanya de 40–45 km i 2.500–3.000 m+ entre finals de maig i el juny. Fes-la controlada i deixa 7–10 dies suaus després.",
     completa:[
       { id:"dl", title:"Força A", type:"GYM", blocks:[
-        { label:"Força A · cames", items:[WARM_GYM, EX.squat, EX.rdl, v(EX.hipThrust,{sets:"3", rest:'75"'}), EX.rathleff, v(EX.soleus,{rest:'45"'}), v(EX.pallof,{sets:"2"})] } ] },
+        { label:"Força A · cames", items:[WARM_GYM, EX.squat, EX.rdl, v(EX.hipThrust,{sets:"3", rest:'75"'}), EX.rathleff, v(EX.soleus,{rest:'45"'}), v(EX.pallof,{sets:"2"})] }, { label:"Tren superior · empènyer", items:[ v(EX.press,{rest:'60"'}), EX.pushup ] } ] },
       { id:"dm", title:"Pujades", type:"RUN", blocks:[
         { items:[ warm("esc-dm"), run("pujades-dm","Pujades Z4","6–8 × 3'","Baixar trotant. Des de l'abril: 3 × 10' Z3–Z4.", {priority:true}), run("tornada-dm","Tornada a la calma","10 min","Caminant + estiraments.") ] } ] },
       { id:"dc", title:"Rodatge Z2", type:"RUN", blocks:[
@@ -439,6 +443,7 @@ const PHASES = [
         { label:"Opcional · tren superior", items:[EX.pullup, EX.row, EX.farmer, EX.deadbug] } ] },
       { id:"dj", title:"Força B", type:"GYM", blocks:[
         { label:"Força B · excèntrics i salts", items:[WARM_GYM, EX.stepUpDown, EX.slRdl, v(EX.nordic,{rest:'60"'}), EX.boxjump, v(EX.monster,{sets:"2"}), EX.tibial] },
+        { label:"Tren superior · estirar", items:[ v(EX.pullup,{sets:"3"}), v(EX.row,{rest:'60"'}) ] },
         { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       REST("dv"),
       { id:"ds", title:"Llarga amb desnivell", type:"MNT", hint:"Menja cada 30–40 min (comença per 60 g d'hidrats/h). Bastons a les pujades.", blocks:[
@@ -449,6 +454,7 @@ const PHASES = [
     minima:[
       { id:"dl", title:"Força A", type:"GYM", blocks:[
         { label:"Força A", items:[WARM_GYM, EX.squat, EX.rdl, EX.stepdown, EX.rathleff] },
+        { label:"Tren superior", items:[ v(EX.press,{sets:"2", rest:'60"'}), v(EX.row,{sets:"2", rest:'60"'}) ] },
         { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       { id:"dm", title:"Pujades", type:"RUN", blocks:[
         { items:[ warm("esc-dm"), run("pujades-dm","Pujades Z4","6–8 × 3'","O 3 × 10' Z3–Z4 des de l'abril.", {priority:true}) ] } ] },
@@ -463,7 +469,7 @@ const PHASES = [
     note:"Cada 2–3 setmanes, una jornada gran de 6–8 h i 2.000–2.500 m+. A l'agost, si pots, fes un tram del recorregut. No estrenis res el setembre.",
     completa:[
       { id:"dl", title:"Força de manteniment", type:"GYM", hint:"Pocs exercicis, ben fets.", blocks:[
-        { items:[ WARM_GYM, v(EX.squat,{sets:"3", reps:"5"}), v(EX.rdl,{sets:"3", reps:"6"}), v(EX.stepdown,{sets:"2"}), v(EX.calf,{sets:"2"}), v(EX.pallof,{sets:"2"}), EX.rathleff ] } ] },
+        { items:[ WARM_GYM, v(EX.squat,{sets:"3", reps:"5"}), v(EX.rdl,{sets:"3", reps:"6"}), v(EX.stepdown,{sets:"2"}), v(EX.calf,{sets:"2"}), v(EX.pallof,{sets:"2"}), EX.rathleff ] }, { label:"Tren superior", items:[ v(EX.press,{sets:"2", rest:'60"'}), v(EX.row,{sets:"2", rest:'60"'}) ] } ] },
       { id:"dm", title:"Llindar en pujada", type:"RUN", blocks:[
         { items:[ warm("esc-dm"), run("llindar-dm","Llindar Z3 amb bastons","3 × 12'","A ritme de cursa a les pujades. 3' de recuperació baixant suau.", {priority:true}), run("tornada-dm","Tornada a la calma","5 min","Caminant.") ] } ] },
       { id:"dc", title:"Rodatge Z2", type:"RUN", blocks:[
@@ -479,6 +485,7 @@ const PHASES = [
     minima:[
       { id:"dl", title:"Força", type:"GYM", blocks:[
         { label:"Força", items:[ WARM_GYM, v(EX.squat,{sets:"3", reps:"5"}), v(EX.stepdown,{sets:"2"}), v(EX.calf,{sets:"2"}), EX.rathleff ] },
+        { label:"Tren superior", items:[ v(EX.press,{sets:"2", rest:'60"'}), v(EX.row,{sets:"2", rest:'60"'}) ] },
         { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       { id:"dm", title:"Llindar en pujada", type:"RUN", blocks:[
         { items:[ warm("esc-dm"), run("llindar-dm","Llindar Z3 amb bastons","3 × 12'","A ritme de cursa. 3' de recuperació.", {priority:true}) ] } ] },
