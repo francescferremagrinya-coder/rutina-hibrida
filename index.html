@@ -316,6 +316,30 @@
   .frfields input { width: 100%; padding: 7px 8px; border: 1px solid #e4e3de; border-radius: 8px; font-family: 'DM Mono', monospace; font-size: 13px; background: #fff; }
   .frfields small { font-size: 10px; color: #aaa; margin-top: 2px; }
 
+  .quick.q3 { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .quick.q3 button { grid-template-columns: 1fr; text-align: center; padding: 9px 6px; }
+  .quick.q3 span { grid-row: auto; font-size: 20px; }
+  .vol { margin-top: 10px; background: var(--card); border-radius: 12px; padding: 11px 12px; cursor: pointer; }
+  .vhead { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 6px; }
+  .vhead span { font-size: 11px; color: var(--muted); }
+  .vrow { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center; margin-top: 5px; }
+  .vl { font-size: 13px; }
+  .vbar { position: relative; height: 8px; background: #efeee9; border-radius: 4px; overflow: hidden; }
+  .vzone { position: absolute; top: 0; bottom: 0; background: rgba(61,139,61,0.18); }
+  .vfill { position: relative; height: 100%; background: #9a9a94; border-radius: 4px; }
+  .vfill.ok { background: #3d8b3d; } .vfill.over { background: #d97706; }
+  .vv { font-size: 12px; white-space: nowrap; } .vv small { color: #999; font-size: 10.5px; }
+  .vwarn { margin-top: 8px; font-size: 12px; color: #92400e; background: #fff7e8; border-radius: 8px; padding: 7px 9px; line-height: 1.4; }
+  .actshot { display: block; margin-top: 14px; background: var(--dark); color: #fff; border-radius: 12px; padding: 14px; text-align: center; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .actstatus { display: none; margin-top: 8px; font-size: 12.5px; border-radius: 8px; padding: 8px 10px; background: #f2f1ec; color: #555; }
+  .actstatus.on { display: block; } .actstatus.ok { background: #eaf4ea; color: #2a6b2a; } .actstatus.warn { background: #fff7e8; color: #92400e; }
+  .actgrid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
+  .frtpl button.on { background: var(--dark); color: #fff; border-color: var(--dark); }
+  .rpe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .rpe button { border: 1.5px solid #e4e3de; background: #fff; border-radius: 12px; padding: 9px 4px; font-size: 12.5px; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .rpe button span { font-size: 22px; }
+  .rpe button.on { border-color: var(--dark); background: #f4f3ef; font-weight: 700; }
+
   .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -781,9 +805,11 @@ function renderWeek() {
     : `<button class="nextev" onclick="openCalendar()"><span class="nt"><b>📅 Calendari d'objectius</b><br>Afegeix curses i sortides</span></button>`;
   const tdays = trainingDays();
   const wk = Object.keys(tdays).filter(d => d0(d) >= thisMonday).length;
-  notes += `<div class="quick">
-    <button onclick="openHistory()"><span>📊</span><b>Historial</b><small>${wk} ${wk === 1 ? 'dia' : 'dies'} aquesta setmana</small></button>
-    <button onclick="openCalendar()"><span>📅</span><b>Objectius</b><small>Calendari de curses</small></button>
+  notes += volumeHTML();
+  notes += `<div class="quick q3">
+    <button onclick="openAct()"><span>📷</span><b>Activitat</b><small>De Strava</small></button>
+    <button onclick="openHistory()"><span>📊</span><b>Historial</b><small>${wk} ${wk === 1 ? 'dia' : 'dies'}</small></button>
+    <button onclick="openCalendar()"><span>📅</span><b>Objectius</b><small>Curses</small></button>
   </div>`;
   document.getElementById('notices').innerHTML = notes;
 }
@@ -1442,14 +1468,17 @@ function trainingDays() {
       if (m) (map[m[1]] = map[m[1]] || []).push(m[2]);
     }
   } catch {}
+  getActs().forEach(a => { const l = (map[a.date] = map[a.date] || []); if (!l.includes('act:' + a.id)) l.push('act:' + a.id); });
   return map;
 }
 function dayStatus(dIso, ids) {
   const s = sessionForDate(dIso);
   const total = allItems(s).length;
-  return { s, done: ids.length, total, full: total > 0 && ids.length >= total };
+  const planIds = ids.filter(x => !x.startsWith('act:'));
+  return { s, done: planIds.length, total, full: (total > 0 && planIds.length >= total) || (planIds.length === 0 && ids.length > 0) };
 }
 function exName(id) {
+  if (id.startsWith('act:')) { const a = getActs().find(x => 'act:' + x.id === id); return a ? `${ACT_TYPES[a.type].icon} ${ACT_TYPES[a.type].name} · ${actSummary(a)}${a.rpe ? ' ' + RPE[a.rpe].icon : ''}` : 'Activitat'; }
   for (const k in EX) if (EX[k].id === id) return EX[k].name;
   for (const p of PHASES) for (const plan of [p.completa, p.minima || []]) for (const d of plan) for (const b of d.blocks) for (const it of b.items) if (it.id === id) return it.name;
   if (id.startsWith('evt-')) { const e = getEvents().find(x => 'evt-' + x.id === id); if (e) return e.name; }
@@ -1587,6 +1616,7 @@ function renderHistory() {
     <div class="calgrid">${DAY_SHORT.map(d => `<div class="cdow">${d}</div>`).join('')}${cells}</div>
     <div class="hlegend"><span><i class="lf"></i>Sessió completa</span><span><i class="lp"></i>A mitges</span></div>
     ${detail}
+    ${volumeChartsHTML()}
     <div class="evtitle" style="margin-top:18px">Evolució per exercici</div>
     <div class="hexlist">${exList || '<div class="whint">Quan apuntis pesos o registres, aquí veuràs com evolucionen.</div>'}</div>
     <div class="btns"><button class="b-main" onclick="closeSheet()">Fet</button></div>`;
@@ -1743,6 +1773,269 @@ function renderFree() {
       ${exists ? `<button class="b-sec${freeArmed ? ' armed' : ''}" onclick="freeDelete()">${freeArmed ? 'Segur?' : 'Esborra'}</button>` : `<button class="b-sec" onclick="closeSheet()">Cancel·la</button>`}
       <button class="b-main" onclick="freeSave()">Desa</button>
     </div>`;
+}
+
+// Llegeix el text d'una captura de Strava (anglès, català o castellà)
+function parseStravaText(text, todayIso) {
+  const out = {};
+  const T = text.replace(/\r/g, '');
+  const lines = T.split('\n').map(l => l.trim()).filter(Boolean);
+  const low = T.toLowerCase();
+  const num = s => parseFloat(String(s).replace(/,(?=\d{3}\b)/g, '').replace(',', '.'));
+  const labelIdx = re => { for (let i = 0; i < lines.length; i++) if (re.test(lines[i].toLowerCase())) return i; return -1; };
+
+  // Distància: primer "NN.NN km" que no sigui un ritme (/km)
+  const iDist = labelIdx(/distan(ce|cia|cia)/);
+  const distSrc = iDist >= 0 ? lines.slice(iDist).join('\n') : T;
+  const dm = distSrc.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*km\b(?!\s*\/)/i);
+  if (dm) out.km = num(dm[1]);
+
+  // Desnivell: el valor en m que surt després de l'etiqueta
+  const iElev = labelIdx(/(elevation|desnivell|desnivel)/);
+  if (iElev >= 0) {
+    const after = lines.slice(iElev, iElev + 3).join(' ');
+    const ms = [...after.matchAll(/(\d{1,2}[.,]?\d{3}|\d{1,4})\s*m\b(?!in|\/)/gi)].map(m => num(m[1]));
+    if (ms.length) out.dplus = Math.round(ms[0]);
+  }
+
+  // Temps en moviment (o temps total)
+  const iTime = labelIdx(/(moving time|elapsed time|temps en moviment|temps|tiempo en movimiento|tiempo)/);
+  const timeSrc = iTime >= 0 ? lines.slice(iTime, iTime + 3).join(' ') : T;
+  const tm = iTime >= 0
+    ? timeSrc.match(/\b(\d{1,2}):(\d{2})(?::(\d{2}))?\b(?!\s*\/)(?!\s*(?:am|pm))/i)
+    : T.match(/\b(\d{1,2}):(\d{2}):(\d{2})\b/);
+  if (tm) out.sec = tm[3] !== undefined ? (+tm[1]) * 3600 + (+tm[2]) * 60 + (+tm[3]) : (+tm[1]) * 60 + (+tm[2]);
+
+  // Data
+  const today = todayIso;
+  const shift = n => { const [y, m, d] = today.split('-').map(Number); const dt = new Date(y, m - 1, d + n); return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; };
+  if (/\b(today|avui|hoy)\b/.test(low)) out.date = today;
+  else if (/\b(yesterday|ahir|ayer)\b/.test(low)) out.date = shift(-1);
+  else {
+    const EN = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+    const CA = ['gener','febrer','març','abril','maig','juny','juliol','agost','setembre','octubre','novembre','desembre'];
+    const ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    let m = low.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2}),?\s+(\d{4})/);
+    if (m) out.date = `${m[3]}-${String(EN.indexOf(m[1]) + 1).padStart(2, '0')}-${String(m[2]).padStart(2, '0')}`;
+    else if ((m = low.match(/\b(\d{1,2})\s+(?:de\s+|d')?(gener|febrer|març|abril|maig|juny|juliol|agost|setembre|octubre|novembre|desembre|enero|febrero|marzo|mayo|junio|julio|agosto|septiembre|noviembre|diciembre)\s+(?:de\s+)?(\d{4})/))) {
+      const i = CA.indexOf(m[2]) >= 0 ? CA.indexOf(m[2]) : ES.indexOf(m[2]);
+      out.date = `${m[3]}-${String(i + 1).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
+    }
+  }
+
+  // Tipus
+  if (/\b(ride|bici|bicicleta|ciclisme)\b/.test(low)) out.type = 'bike';
+  else if (/\b(hike|walk|caminada|excursió|senderisme|marcha|caminata)\b/.test(low)) out.type = 'mnt';
+  else if (/\b(run|cursa|carrera|córrer|correr)\b/.test(low)) out.type = 'run';
+  return out;
+}
+
+// ---------- Activitats (Strava) ----------
+const ACT_TYPES = {
+  run:  { name: 'Córrer',             icon: '🏃' },
+  mnt:  { name: 'Muntanya o caminar', icon: '⛰️' },
+  bike: { name: 'Bici',               icon: '🚴' },
+  other:{ name: 'Altres',             icon: '💪' },
+};
+const RPE = { 1: { icon: '😌', name: 'Fàcil' }, 2: { icon: '😐', name: 'Moderat' }, 3: { icon: '😮‍💨', name: 'Dur' } };
+function getActs() { try { return JSON.parse(lsGet('rh_acts', '[]')).sort((a, b) => a.date < b.date ? 1 : -1); } catch { return []; } }
+function setActs(arr) { lsSet('rh_acts', JSON.stringify(arr)); }
+function fmtDur(sec) { sec = Math.round(sec || 0); const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`; }
+function fmtClock(sec) { sec = Math.round(sec || 0); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`; }
+function parseDur(s) {
+  s = String(s || '').trim().replace(/\s+/g, ' ');
+  let m = s.match(/^(\d+):(\d{2}):(\d{2})$/); if (m) return +m[1] * 3600 + +m[2] * 60 + +m[3];
+  m = s.match(/^(\d+):(\d{2})$/); if (m) return +m[1] * 60 + +m[2];
+  m = s.match(/^(\d+)\s*h\s*(\d+)?/i); if (m) return +m[1] * 3600 + (m[2] ? +m[2] * 60 : 0);
+  m = s.match(/^(\d+)\s*(min|')?$/i); if (m) return +m[1] * 60;
+  return null;
+}
+function actSummary(a) { return [fmtDur(a.sec), a.km ? `${String(a.km).replace('.', ',')} km` : '', a.dplus ? `${a.dplus} m+` : ''].filter(Boolean).join(' · '); }
+function rangeOf(str) { const m = String(str).replace(/\./g, '').match(/(\d+(?:,\d+)?)\s*[–-]\s*(\d+(?:,\d+)?)/); return m ? [parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))] : null; }
+
+function weekTotals(mon) {
+  const a = iso(mon), b = iso(new Date(mon.getTime() + 7 * DAY_MS));
+  const acts = getActs().filter(x => x.date >= a && x.date < b && x.type !== 'other');
+  return { hours: acts.reduce((s, x) => s + (x.sec || 0), 0) / 3600, dplus: acts.filter(x => x.type !== 'bike').reduce((s, x) => s + (x.dplus || 0), 0), n: acts.length, acts };
+}
+// Una sessió del pla és «suau» si no és de qualitat
+function isEasySession(s) { return s && ['RUN', 'MNT'].includes(s.type) && !/pujades|llindar|qualitat|canvis/i.test(s.title); }
+
+function volumeHTML() {
+  const p = weekPhase();
+  const cur = weekTotals(mondayOf()), prev = weekTotals(mondayOf(weekOffset - 1));
+  const hr = rangeOf(p.hours), dr = rangeOf(p.dplus);
+  const bar = (val, rg, unit, txt) => {
+    const max = rg ? rg[1] * 1.25 : Math.max(val, 1);
+    const w = Math.min(100, val / max * 100);
+    const ok = rg && val >= rg[0] && val <= rg[1], over = rg && val > rg[1];
+    return `<div class="vrow"><span class="vl">${unit}</span>
+      <div class="vbar">${rg ? `<i class="vzone" style="left:${rg[0] / max * 100}%;width:${(rg[1] - rg[0]) / max * 100}%"></i>` : ''}<div class="vfill${ok ? ' ok' : over ? ' over' : ''}" style="width:${w}%"></div></div>
+      <span class="vv"><b>${txt}</b>${rg ? `<small> / ${unit === '⏱' ? p.hours : p.dplus}</small>` : ''}</span></div>`;
+  };
+  let warn = '';
+  if (prev.n >= 2 && prev.hours > 1 && cur.hours > prev.hours * 1.1 && weekOffset <= 0) warn = `<div class="vwarn">⚠️ +${Math.round((cur.hours / prev.hours - 1) * 100)}% d'hores respecte a la setmana passada. Més d'un 10% augmenta el risc de lesió.</div>`;
+  const hardEasy = cur.acts.filter(a => a.rpe === 3 && isEasySession(sessionForDate(a.date)));
+  if (hardEasy.length) warn += `<div class="vwarn">😮‍💨 ${hardEasy.length === 1 ? 'Una sortida que havia de ser suau la vas marcar com a dura' : hardEasy.length + ' sortides que havien de ser suaus les vas marcar com a dures'}. Afluixa el ritme: el 80% ha de ser fàcil.</div>`;
+  return `<div class="vol" onclick="openAct()">
+    <div class="vhead"><b>Volum de la setmana</b><span>${cur.n ? cur.n + (cur.n === 1 ? ' activitat' : ' activitats') : 'Puja les activitats de Strava'} ›</span></div>
+    ${bar(cur.hours, hr, '⏱', fmtDur(cur.hours * 3600))}
+    ${bar(cur.dplus, dr, '⛰', cur.dplus.toLocaleString('ca-ES') + ' m+')}
+    ${warn}
+  </div>`;
+}
+
+// Marca al pla la sessió de córrer o muntanya d'aquell dia
+function markPlanFromAct(a) {
+  const s = sessionForDate(a.date);
+  const marked = [];
+  if (s && ['RUN', 'MNT', 'EVT'].includes(s.type) && a.type !== 'other') {
+    const items = allItems(s);
+    items.forEach(ex => { const k = `rh_done_${a.date}_${ex.id}`; if (lsGet(k, null) !== '1') { lsSet(k, '1'); marked.push(ex.id); } });
+    const main = items.find(ex => ex.priority && ex.log) || items.find(ex => ex.log);
+    if (main) {
+      const log = getLog(main.id);
+      log.unshift({ value: actSummary(a) + (a.rpe ? ' · ' + RPE[a.rpe].name.toLowerCase() : ''), date: new Date(d0(a.date).getTime() + 12 * 3600 * 1000).toISOString(), act: a.id });
+      if (log.length > LOG_MAX) log.pop();
+      setLog(main.id, log); a.logId = main.id;
+    }
+  }
+  a.marked = marked;
+  return s;
+}
+function unmarkPlanFromAct(a) {
+  (a.marked || []).forEach(id => lsDel(`rh_done_${a.date}_${id}`));
+  if (a.logId) setLog(a.logId, getLog(a.logId).filter(w => w.act !== a.id));
+}
+
+// ---- Lectura de captures (OCR al mateix mòbil) ----
+let tessLoading = null;
+function loadTess() {
+  if (window.Tesseract) return Promise.resolve();
+  if (tessLoading) return tessLoading;
+  tessLoading = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload = res; s.onerror = () => { tessLoading = null; rej(new Error('load')); };
+    document.head.appendChild(s);
+  });
+  return tessLoading;
+}
+async function prepImage(file) {
+  const img = await createImageBitmap(file);
+  const sc = Math.min(1, 1400 / img.width);
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height), px = d.data;
+  let sum = 0, n = 0; for (let i = 0; i < px.length; i += 16) { sum += px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11; n++; }
+  const dark = sum / n < 110;
+  for (let i = 0; i < px.length; i += 4) { let y = px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11; if (dark) y = 255 - y; px[i] = px[i + 1] = px[i + 2] = y; }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+async function actFromImage(input) {
+  const f = input.files && input.files[0]; input.value = '';
+  if (!f) return;
+  actSync();
+  const st = document.getElementById('actStatus');
+  try {
+    st.textContent = 'Preparant el lector… (el primer cop tarda una mica)'; st.className = 'actstatus on';
+    await loadTess();
+    const canvas = await prepImage(f);
+    st.textContent = 'Llegint la captura…';
+    const r = await Tesseract.recognize(canvas, 'eng', { logger: m => { if (m.status === 'recognizing text') st.textContent = `Llegint la captura… ${Math.round(m.progress * 100)}%`; } });
+    const got = parseStravaText(r.data.text, iso(today()));
+    const n = ['km', 'dplus', 'sec'].filter(k => got[k] != null).length;
+    Object.assign(actDraft, got);
+    renderAct();
+    const st2 = document.getElementById('actStatus');
+    st2.className = 'actstatus on ' + (n === 3 ? 'ok' : 'warn');
+    st2.textContent = n === 3 ? '✓ Dades llegides. Revisa-les i desa.' : `He llegit ${n} de 3 dades. Completa la resta a mà.`;
+  } catch (e) {
+    st.className = 'actstatus on warn';
+    st.textContent = 'No he pogut llegir la captura (cal connexió la primera vegada). Omple les dades a mà.';
+  }
+}
+
+// ---- Fitxa d'activitat ----
+let actDraft = null, actArmedId = null;
+function openAct(dateIso) {
+  actDraft = { date: dateIso || iso(today()), type: 'run', sec: null, km: null, dplus: null, rpe: null };
+  actArmedId = null; sheetId = '__act';
+  renderAct();
+  document.getElementById('sheet').classList.add('show', 'tall');
+  document.getElementById('sheetBg').classList.add('show');
+}
+function actSync() {
+  const g = id => document.getElementById(id);
+  if (!g('acDate')) return;
+  actDraft.date = g('acDate').value || actDraft.date;
+  actDraft.sec = parseDur(g('acTime').value);
+  actDraft.km = num(g('acKm').value);
+  const dp = num(g('acD').value); actDraft.dplus = dp === null ? null : Math.round(dp);
+}
+function actType(t) { actSync(); actDraft.type = t; renderAct(); }
+function actRpe(r) { actSync(); actDraft.rpe = r; renderAct(); }
+function saveAct() {
+  actSync();
+  if (!actDraft.sec) { toast('Falta el temps'); return; }
+  const a = { id: 'a' + Date.now(), date: actDraft.date, type: actDraft.type, sec: actDraft.sec, km: actDraft.km, dplus: actDraft.dplus, rpe: actDraft.rpe };
+  const s = markPlanFromAct(a);
+  const arr = getActs(); arr.push(a); setActs(arr);
+  closeSheet(); renderAll();
+  if (a.rpe === 3 && isEasySession(s)) toast('Desada. Ull: aquesta sortida havia de ser suau 😌');
+  else toast('Activitat desada' + (a.marked.length ? ' i sessió marcada ✓' : ''));
+}
+function delAct(id) {
+  if (actArmedId !== id) { actArmedId = id; renderAct(); setTimeout(() => { if (actArmedId === id) { actArmedId = null; if (sheetId === '__act') renderAct(); } }, 3000); return; }
+  const a = getActs().find(x => x.id === id);
+  if (a) unmarkPlanFromAct(a);
+  setActs(getActs().filter(x => x.id !== id)); actArmedId = null;
+  renderAct(); renderAll(); toast('Activitat esborrada');
+}
+function renderAct() {
+  const d = actDraft, recent = getActs().slice(0, 8);
+  const plan = sessionForDate(d.date);
+  document.getElementById('sheet').innerHTML = `
+    <h3>📷 Activitat de Strava</h3>
+    <label class="actshot">📷 Llegeix una captura de Strava<input type="file" accept="image/*" onchange="actFromImage(this)" hidden></label>
+    <div id="actStatus" class="actstatus"></div>
+    <label>Data</label>
+    <input id="acDate" class="frin" type="date" max="${iso(today())}" value="${d.date}" onchange="actSync(); renderAct()">
+    ${plan ? `<div class="whint" style="margin-top:4px">Al pla: ${T[plan.type].icon} ${plan.title}</div>` : ''}
+    <label>Tipus</label>
+    <div class="frtpl">${Object.entries(ACT_TYPES).map(([k, t]) => `<button class="${d.type === k ? 'on' : ''}" onclick="actType('${k}')">${t.icon} ${t.name}</button>`).join('')}</div>
+    <div class="actgrid">
+      <div><label>Temps</label><input id="acTime" class="frin" type="text" placeholder="h:mm:ss" value="${d.sec ? fmtClock(d.sec) : ''}"></div>
+      <div><label>Km</label><input id="acKm" class="frin" type="text" inputmode="decimal" placeholder="21,35" value="${d.km != null ? String(d.km).replace('.', ',') : ''}"></div>
+      <div><label>Desnivell</label><input id="acD" class="frin" type="text" inputmode="numeric" placeholder="m+" value="${d.dplus ?? ''}"></div>
+    </div>
+    <label>Com t'ha anat?</label>
+    <div class="rpe">${Object.entries(RPE).map(([k, r]) => `<button class="${d.rpe == k ? 'on' : ''}" onclick="actRpe(${k})"><span>${r.icon}</span>${r.name}</button>`).join('')}</div>
+    <div class="btns"><button class="b-sec" onclick="closeSheet()">Cancel·la</button><button class="b-main" onclick="saveAct()">Desa</button></div>
+    ${recent.length ? `<label style="margin-top:20px">Últimes activitats</label>
+      <div class="wlist">${recent.map(a => `<span><i>${fmtShort(a.date)}</i>${ACT_TYPES[a.type].icon} ${actSummary(a)}${a.rpe ? ' ' + RPE[a.rpe].icon : ''}<button onclick="delAct('${a.id}')">${actArmedId === a.id ? 'Segur?' : '×'}</button></span>`).join('')}</div>` : ''}`;
+}
+
+// ---- Gràfiques de volum per a l'historial ----
+function volumeChartsHTML() {
+  const acts = getActs(); if (!acts.length) return '';
+  const first = d0(acts[acts.length - 1].date); const fi = (first.getDay() + 6) % 7;
+  const firstMon = new Date(first.getTime() - fi * DAY_MS);
+  const weeks = [];
+  for (let m = new Date(Math.max(firstMon.getTime(), thisMonday.getTime() - 15 * 7 * DAY_MS)); m <= thisMonday; m = new Date(m.getTime() + 7 * DAY_MS)) {
+    const w = weekTotals(m);
+    const longest = Math.max(0, ...w.acts.filter(a => a.type !== 'bike').map(a => a.sec || 0)) / 3600;
+    weeks.push({ t: m.getTime(), h: w.hours, l: longest, d: w.dplus });
+  }
+  const ptsH = weeks.map(w => ({ t: w.t, v: Math.round(w.h * 10) / 10 }));
+  const ptsL = weeks.map(w => ({ t: w.t, v: Math.round(w.l * 10) / 10 }));
+  const last = weeks[weeks.length - 1];
+  return `
+    <div class="evtitle" style="margin-top:18px">Volum setmanal (hores)</div>
+    ${weeks.length > 1 ? miniChart(ptsH, '#2563eb') : `<div class="whint">Aquesta setmana: ${fmtDur(last.h * 3600)} · ${last.d} m+. La gràfica apareix a partir de la segona setmana.</div>`}
+    <div class="evtitle" style="margin-top:14px">Sortida més llarga de cada setmana (hores)</div>
+    ${weeks.length > 1 ? miniChart(ptsL, '#d97706') : `<div class="whint">Aquesta setmana: ${fmtDur(last.l * 3600)}. Objectiu del setembre: 8–10 h.</div>`}`;
 }
 
 // ---------- Comptadors ----------
