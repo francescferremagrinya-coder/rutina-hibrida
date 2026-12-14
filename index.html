@@ -1491,7 +1491,9 @@ function exName(id) {
   return id;
 }
 function parseKg(v) {
-  const m = String(v).match(/(\d+(?:[.,]\d+)?)\s*kg/i);
+  const str = String(v);
+  let m = str.match(/(\d+(?:[.,]\d+)?)\s*kg/i);
+  if (!m) m = str.match(/^\s*(\d+(?:[.,]\d+)?)\s*(?:$|\s·)/);
   return m ? parseFloat(m[1].replace(',', '.')) : null;
 }
 function loggedExercises() {
