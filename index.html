@@ -340,6 +340,11 @@
   .rpe button span { font-size: 22px; }
   .rpe button.on { border-color: var(--dark); background: #f4f3ef; font-weight: 700; }
 
+  .actitem { cursor: pointer; }
+  .actitem.editing { outline: 2px solid var(--dark); }
+  .nod { color: #b45309; font-weight: 500; }
+  .frin.miss { border-color: #d97706; background: #fff7e8; }
+
   .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -1875,6 +1880,8 @@ function volumeHTML() {
   };
   let warn = '';
   if (prev.n >= 2 && prev.hours > 1 && cur.hours > prev.hours * 1.1 && weekOffset <= 0) warn = `<div class="vwarn">⚠️ +${Math.round((cur.hours / prev.hours - 1) * 100)}% d'hores respecte a la setmana passada. Més d'un 10% augmenta el risc de lesió.</div>`;
+  const noD = cur.acts.filter(a => a.type !== 'bike' && a.dplus == null).length;
+  if (noD) warn += `<div class="vwarn">ℹ️ ${noD === 1 ? 'Una activitat no té' : noD + ' activitats no tenen'} el desnivell apuntat. Toca aquí per completar-lo.</div>`;
   const hardEasy = cur.acts.filter(a => a.rpe === 3 && isEasySession(sessionForDate(a.date)));
   if (hardEasy.length) warn += `<div class="vwarn">😮‍💨 ${hardEasy.length === 1 ? 'Una sortida que havia de ser suau la vas marcar com a dura' : hardEasy.length + ' sortides que havien de ser suaus les vas marcar com a dures'}. Afluixa el ritme: el 80% ha de ser fàcil.</div>`;
   return `<div class="vol" onclick="openAct()">
@@ -1946,7 +1953,7 @@ async function actFromImage(input) {
     const r = await Tesseract.recognize(canvas, 'eng', { logger: m => { if (m.status === 'recognizing text') st.textContent = `Llegint la captura… ${Math.round(m.progress * 100)}%`; } });
     const got = parseStravaText(r.data.text, iso(today()));
     const n = ['km', 'dplus', 'sec'].filter(k => got[k] != null).length;
-    Object.assign(actDraft, got);
+    Object.assign(actDraft, got, { ocr: true });
     renderAct();
     const st2 = document.getElementById('actStatus');
     st2.className = 'actstatus on ' + (n === 3 ? 'ok' : 'warn');
@@ -1976,12 +1983,23 @@ function actSync() {
 }
 function actType(t) { actSync(); actDraft.type = t; renderAct(); }
 function actRpe(r) { actSync(); actDraft.rpe = r; renderAct(); }
+function editAct(id) {
+  const a = getActs().find(x => x.id === id); if (!a) return;
+  actDraft = { ...a, editing: id }; actArmedId = null; renderAct();
+  document.getElementById('sheet').scrollTop = 0;
+}
 function saveAct() {
   actSync();
   if (!actDraft.sec) { toast('Falta el temps'); return; }
-  const a = { id: 'a' + Date.now(), date: actDraft.date, type: actDraft.type, sec: actDraft.sec, km: actDraft.km, dplus: actDraft.dplus, rpe: actDraft.rpe };
+  let arr = getActs();
+  if (actDraft.editing) {
+    const old = arr.find(x => x.id === actDraft.editing);
+    if (old) unmarkPlanFromAct(old);
+    arr = arr.filter(x => x.id !== actDraft.editing);
+  }
+  const a = { id: actDraft.editing || ('a' + Date.now()), date: actDraft.date, type: actDraft.type, sec: actDraft.sec, km: actDraft.km, dplus: actDraft.dplus, rpe: actDraft.rpe };
   const s = markPlanFromAct(a);
-  const arr = getActs(); arr.push(a); setActs(arr);
+  arr.push(a); setActs(arr);
   closeSheet(); renderAll();
   if (a.rpe === 3 && isEasySession(s)) toast('Desada. Ull: aquesta sortida havia de ser suau 😌');
   else toast('Activitat desada' + (a.marked.length ? ' i sessió marcada ✓' : ''));
@@ -1997,7 +2015,7 @@ function renderAct() {
   const d = actDraft, recent = getActs().slice(0, 8);
   const plan = sessionForDate(d.date);
   document.getElementById('sheet').innerHTML = `
-    <h3>📷 Activitat de Strava</h3>
+    <h3>📷 ${d.editing ? 'Edita l\'activitat' : 'Activitat de Strava'}</h3>
     <label class="actshot">📷 Llegeix una captura de Strava<input type="file" accept="image/*" onchange="actFromImage(this)" hidden></label>
     <div id="actStatus" class="actstatus"></div>
     <label>Data</label>
@@ -2008,13 +2026,14 @@ function renderAct() {
     <div class="actgrid">
       <div><label>Temps</label><input id="acTime" class="frin" type="text" placeholder="h:mm:ss" value="${d.sec ? fmtClock(d.sec) : ''}"></div>
       <div><label>Km</label><input id="acKm" class="frin" type="text" inputmode="decimal" placeholder="21,35" value="${d.km != null ? String(d.km).replace('.', ',') : ''}"></div>
-      <div><label>Desnivell</label><input id="acD" class="frin" type="text" inputmode="numeric" placeholder="m+" value="${d.dplus ?? ''}"></div>
+      <div><label>Desnivell</label><input id="acD" class="frin${d.ocr && d.dplus == null ? ' miss' : ''}" type="text" inputmode="numeric" placeholder="m+" value="${d.dplus ?? ''}"></div>
     </div>
     <label>Com t'ha anat?</label>
     <div class="rpe">${Object.entries(RPE).map(([k, r]) => `<button class="${d.rpe == k ? 'on' : ''}" onclick="actRpe(${k})"><span>${r.icon}</span>${r.name}</button>`).join('')}</div>
     <div class="btns"><button class="b-sec" onclick="closeSheet()">Cancel·la</button><button class="b-main" onclick="saveAct()">Desa</button></div>
     ${recent.length ? `<label style="margin-top:20px">Últimes activitats</label>
-      <div class="wlist">${recent.map(a => `<span><i>${fmtShort(a.date)}</i>${ACT_TYPES[a.type].icon} ${actSummary(a)}${a.rpe ? ' ' + RPE[a.rpe].icon : ''}<button onclick="delAct('${a.id}')">${actArmedId === a.id ? 'Segur?' : '×'}</button></span>`).join('')}</div>` : ''}`;
+      <div class="whint" style="margin:0 0 6px">Toca una activitat per corregir-la.</div>
+      <div class="wlist">${recent.map(a => `<span class="actitem${d.editing === a.id ? ' editing' : ''}" onclick="editAct('${a.id}')"><i>${fmtShort(a.date)}</i>${ACT_TYPES[a.type].icon} ${actSummary(a)}${a.dplus == null && a.type !== 'bike' ? ' <b class="nod">sense m+</b>' : ''}${a.rpe ? ' ' + RPE[a.rpe].icon : ''}<button onclick="event.stopPropagation();delAct('${a.id}')">${actArmedId === a.id ? 'Segur?' : '×'}</button></span>`).join('')}</div>` : ''}`;
 }
 
 // ---- Gràfiques de volum per a l'historial ----
