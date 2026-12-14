@@ -809,11 +809,12 @@ function renderWeek() {
        </button>`
     : `<button class="nextev" onclick="openCalendar()"><span class="nt"><b>📅 Calendari d'objectius</b><br>Afegeix curses i sortides</span></button>`;
   const tdays = trainingDays();
-  const wk = Object.keys(tdays).filter(d => d0(d) >= thisMonday).length;
+  const mStart = new Date(today().getFullYear(), today().getMonth(), 1);
+  const wk = Object.keys(tdays).filter(d => d0(d) >= mStart && d0(d) <= today()).length;
   notes += volumeHTML();
   notes += `<div class="quick q3">
     <button onclick="openAct()"><span>📷</span><b>Activitat</b><small>De Strava</small></button>
-    <button onclick="openHistory()"><span>📊</span><b>Historial</b><small>${wk} ${wk === 1 ? 'dia' : 'dies'}</small></button>
+    <button onclick="openHistory()"><span>📊</span><b>Historial</b><small>${wk} ${wk === 1 ? 'dia' : 'dies'} al mes</small></button>
     <button onclick="openCalendar()"><span>📅</span><b>Objectius</b><small>Curses</small></button>
   </div>`;
   document.getElementById('notices').innerHTML = notes;
