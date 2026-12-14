@@ -2203,6 +2203,15 @@ function resetCounter() {
   renderSheet(); renderHeader(); toast('Reiniciat. Comença de nou avui.');
 }
 
+// Importació única: la sortida de Strava del 13/12/2026 que en Francesc va passar per xat
+(function seedOnce() {
+  if (lsGet('rh_seed_1213', null)) return;
+  lsSet('rh_seed_1213', '1');
+  if (getActs().some(x => x.date === '2026-12-13')) return;
+  const a = { id: 'a-strava-1213', date: '2026-12-13', type: 'run', sec: 7891, km: 21.35, dplus: 426, rpe: null };
+  markPlanFromAct(a);
+  const arr = getActs(); arr.push(a); setActs(arr);
+})();
 loadWO();
 renderAll();
 </script>
