@@ -345,6 +345,17 @@
   .nod { color: #b45309; font-weight: 500; }
   .frin.miss { border-color: #d97706; background: #fff7e8; }
 
+  .wo-list { border: none; background: #262626; color: #ddd; width: 36px; height: 36px; border-radius: 50%; font-size: 16px; cursor: pointer; flex-shrink: 0; }
+  .wo-list.on { background: #fff; color: #111; }
+  .wo-items { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; }
+  .wo-it { display: flex; gap: 12px; align-items: center; border: none; background: #1e1e1e; color: #fff; border-radius: 14px; padding: 13px 14px; text-align: left; cursor: pointer; font-family: inherit; }
+  .wo-it .wo-ic { width: 26px; height: 26px; border-radius: 50%; background: #333; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+  .wo-it .wo-nm { font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .wo-it small { display: block; font-family: 'DM Mono', monospace; font-weight: 400; font-size: 11px; color: #888; margin-top: 2px; }
+  .wo-it.done { opacity: 0.45; cursor: default; } .wo-it.done .wo-ic { background: #3d8b3d; }
+  .wo-it.skipped .wo-ic { background: #b45309; }
+  .wo-it.cur { box-shadow: inset 0 0 0 2px #fff; }
+
   .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -1154,6 +1165,8 @@ function loadWO() {
 function woBarText() {
   if (!WO) return '';
   if (WO.phase === 'done') return 'Entrenament fet 💪';
+  if (WO.phase === 'review') return 'Et queden exercicis saltats';
+  if (WO.phase === 'list') return `Toca: <b>${woCurrent().name}</b>`;
   const ex = woCurrent();
   if (WO.phase === 'rest') return `Descans <b id="woBarT">${mmss(Math.ceil((WO.restEnd - Date.now()) / 1000))}</b> · ${WO.nextTxt}`;
   return ex.sets !== '—' ? `Toca: <b>${ex.name}</b> · sèrie ${WO.set} de ${woTotal(ex)}` : `Toca: <b>${ex.name}</b>`;
@@ -1202,10 +1215,41 @@ function woStopHere() {
   woSaveWeight(ex.id);
   WO.sets[ex.id] = WO.set - 1;
   woFinishExercise(WO.set - 1);
-  if (WO.i >= WO.items.length) return woDone();
-  const rest = parseRest(ex.rest);
-  if (rest) return woStartRest(rest, `Següent: ${woCurrent().name}`);
+  woAdvance(parseRest(ex.rest));
+}
+// ---- Ordre lliure ----
+function woSt(id) { WO.status = WO.status || {}; return WO.status[id]; }
+function woPendingIdx(from) {
+  const n = WO.items.length;
+  for (let k = 1; k <= n; k++) { const j = (from + k) % n; if (!woSt(WO.items[j].id)) return j; }
+  return -1;
+}
+function woAdvance(restSec) {
+  const j = woPendingIdx(WO.i);
+  if (j < 0) {
+    if (WO.items.some(x => woSt(x.id) === 'skipped')) { WO.phase = 'review'; return renderWO(); }
+    return woDone();
+  }
+  WO.i = j; WO.setProg = WO.setProg || {}; WO.set = WO.setProg[WO.items[j].id] || 1;
+  if (restSec) return woStartRest(restSec, `Següent: ${WO.items[j].name}`);
   WO.phase = 'work'; renderWO();
+}
+function woJump(i) {
+  const cur = woCurrent();
+  if (WO.phase === 'work' || (WO.phase === 'list' && WO.prevPhase === 'work')) { woSaveWeight(cur.id); WO.setProg = WO.setProg || {}; WO.setProg[cur.id] = WO.set; }
+  const ex = WO.items[i];
+  if (woSt(ex.id) === 'done') return;
+  if (woSt(ex.id) === 'skipped') delete WO.status[ex.id];
+  WO.i = i; WO.setProg = WO.setProg || {}; WO.set = WO.setProg[ex.id] || 1;
+  WO.phase = 'work'; WO.prevPhase = null; renderWO();
+}
+function woOpenList() { if (WO.phase === 'list') return woCloseList(); WO.prevPhase = WO.phase; WO.phase = 'list'; renderWO(); }
+function woCloseList() { WO.phase = (WO.prevPhase === 'rest' && WO.restEnd > Date.now()) ? 'rest' : (WO.prevPhase === 'review' ? 'review' : 'work'); WO.prevPhase = null; renderWO(); }
+function woFinishClick() {
+  if (!woExitArmed) { woExitArmed = true; renderWO(); setTimeout(() => { if (woExitArmed) { woExitArmed = false; if (WO) renderWO(); } }, 3000); return; }
+  woExitArmed = false;
+  const cur = woCurrent(); if (cur && WO.phase === 'work') woSaveWeight(cur.id);
+  woDone();
 }
 function woSaveWeight(id) { const el = document.getElementById('woW'); if (el) WO.weights[id] = el.value.trim(); }
 
@@ -1224,9 +1268,7 @@ function woSetDone() {
     return renderWO();
   }
   woFinishExercise(total);
-  if (WO.i >= WO.items.length) return woDone();
-  if (rest) return woStartRest(rest, `Següent: ${woCurrent().name}`);
-  renderWO();
+  woAdvance(rest);
 }
 function woFinishExercise(doneSets) {
   const ex = woCurrent();
@@ -1234,7 +1276,8 @@ function woFinishExercise(doneSets) {
   const w = woLogText(ex, doneSets);
   WO.logged = { id: ex.id, doneSets, saved: !!(ex.log && w) };
   if (ex.log && w) { const arr = getLog(ex.id); arr.unshift({ value: w, date: new Date().toISOString() }); if (arr.length > LOG_MAX) arr.pop(); setLog(ex.id, arr); }
-  WO.i++; WO.set = 1;
+  WO.status = WO.status || {}; WO.status[ex.id] = 'done';
+  if (WO.setProg) delete WO.setProg[ex.id];
 }
 function woLogText(ex, doneSets) {
   const planned = parseSets(ex.sets);
@@ -1249,15 +1292,29 @@ function woLogText(ex, doneSets) {
   return w;
 }
 function woSkipExercise() {
-  woSaveWeight(woCurrent().id);
-  WO.i++; WO.set = 1;
-  if (WO.i >= WO.items.length) return woDone();
-  WO.phase = 'work'; renderWO();
+  const ex = woCurrent();
+  woSaveWeight(ex.id);
+  WO.setProg = WO.setProg || {}; WO.setProg[ex.id] = WO.set;
+  WO.status = WO.status || {}; WO.status[ex.id] = 'skipped';
+  woAdvance(0);
 }
 function woStartRest(sec, nextTxt) { WO.phase = 'rest'; WO.restTotal = sec; WO.restEnd = Date.now() + sec * 1000; WO.nextTxt = nextTxt; renderWO(); }
 function woAdjust(d) { setTimeout(saveWO, 0); WO.restEnd += d * 1000; WO.restTotal = Math.max(WO.restTotal + d, 1); tickWO(); }
 function woEndRest() { WO.phase = 'work'; renderWO(); }
-function woDone() { WO.phase = 'done'; WO.end = Date.now(); renderWO(); toast('Sessió completada! 💪'); }
+function woDone() {
+  // Desa també les sèries fetes dels exercicis que no s'han acabat
+  WO.items.forEach(ex => {
+    if (woSt(ex.id) === 'done') return;
+    const doneSets = (WO.reps[ex.id] || []).length || (((WO.setProg || {})[ex.id] || (WO.items[WO.i] === ex ? WO.set : 1)) - 1);
+    if (doneSets > 0 && ex.log) {
+      const w = woLogText(ex, doneSets);
+      if (w) { const arr = getLog(ex.id); arr.unshift({ value: w, date: new Date().toISOString() }); if (arr.length > LOG_MAX) arr.pop(); setLog(ex.id, arr); }
+    }
+  });
+  const all = WO.items.every(x => woSt(x.id) === 'done');
+  WO.phase = 'done'; WO.end = Date.now(); renderWO();
+  toast(all ? 'Sessió completada! 💪' : 'Entrenament desat');
+}
 
 function tickWO() {
   if (!WO) return;
@@ -1267,6 +1324,7 @@ function tickWO() {
   }
   const el = document.getElementById('woElapsed');
   if (el) el.textContent = mmss(((WO.end || Date.now()) - WO.start) / 1000);
+  if (WO.phase === 'list' && WO.prevPhase === 'rest' && WO.restEnd <= Date.now()) { WO.prevPhase = 'work'; beep(); toast('Descans acabat'); }
   if (WO.phase !== 'rest') return;
   const left = (WO.restEnd - Date.now()) / 1000;
   const t = document.getElementById('woTime'), c = document.getElementById('woRing');
@@ -1280,22 +1338,49 @@ function renderWO() {
   if (!WO) return;
   setTimeout(saveWO, 0);
   const n = WO.items.length;
-  const pct = Math.round(WO.i / n * 100);
+  const doneN = WO.items.filter(x => woSt(x.id) === 'done').length;
+  const skipped = WO.items.filter(x => woSt(x.id) === 'skipped');
+  const pct = Math.round(doneN / n * 100);
   const top = `
     <div class="wo-top">
       <button class="wo-x" onclick="minimizeWO()" aria-label="Minimitza">⌄</button>
       <div class="wo-prog"><div style="width:${pct}%;background:${WO.color}"></div></div>
       <span class="wo-el" id="woElapsed">${mmss((Date.now() - WO.start) / 1000)}</span>
-      ${WO.phase !== 'done' ? `<button class="wo-end${woExitArmed ? ' armed' : ''}" onclick="exitWorkout()">${woExitArmed ? 'Segur?' : 'Acaba'}</button>` : ''}
+      ${WO.phase !== 'done' ? `<button class="wo-list${WO.phase === 'list' ? ' on' : ''}" onclick="woOpenList()" aria-label="Llista d'exercicis">☰</button><button class="wo-end${woExitArmed ? ' armed' : ''}" onclick="woFinishClick()">${woExitArmed ? 'Segur?' : 'Finalitza'}</button>` : ''}
     </div>`;
 
   if (WO.phase === 'done') {
+    const missing = WO.items.filter(x => woSt(x.id) !== 'done');
     el.innerHTML = top + `
       <div class="wo-body center">
-        <div class="wo-big">💪</div>
-        <h2 class="wo-h">Entrenament fet!</h2>
-        <p class="wo-p">${WO.title} · ${n} exercicis · ${mmss((WO.end - WO.start) / 1000)}</p>
+        <div class="wo-big">${doneN === n ? '💪' : '👍'}</div>
+        <h2 class="wo-h">${doneN === n ? 'Entrenament fet!' : 'Entrenament finalitzat'}</h2>
+        <p class="wo-p">${WO.title} · ${doneN} de ${n} exercicis · ${mmss((WO.end - WO.start) / 1000)}</p>
+        ${missing.length ? `<p class="wo-p" style="margin-top:6px;font-size:13px">No fets: ${missing.map(x => x.name).join(', ')}</p>` : ''}
         <button class="wo-main" style="background:${WO.color}" onclick="exitWorkout(true)">Tanca</button>
+      </div>`;
+    return;
+  }
+
+  if (WO.phase === 'list' || WO.phase === 'review') {
+    const review = WO.phase === 'review';
+    el.innerHTML = top + `
+      <div class="wo-body">
+        <div class="wo-label">${review ? 'Exercicis saltats' : 'Exercicis'}</div>
+        <h2 class="wo-h" style="font-size:26px">${review ? `T'${skipped.length === 1 ? 'en queda 1' : 'en queden ' + skipped.length}` : 'Tria quin vols fer'}</h2>
+        <div class="wo-items">${WO.items.map((x, i) => {
+          const st = woSt(x.id), isCur = i === WO.i && !st && !review;
+          const prog = (WO.setProg || {})[x.id];
+          if (review && st !== 'skipped') return '';
+          return `<button class="wo-it ${st || (isCur ? 'cur' : '')}" ${st === 'done' ? 'disabled' : ''} onclick="woJump(${i})">
+            <span class="wo-ic">${st === 'done' ? '✓' : st === 'skipped' ? '↷' : isCur ? '▶' : '○'}</span>
+            <span class="wo-nm">${x.name}<small>${x.sets !== '—' ? `${x.sets} × ${x.reps}` : x.reps}${prog > 1 ? ` · portes ${prog - 1} sèr.` : ''}${st === 'skipped' ? ' · saltat' : ''}</small></span>
+          </button>`;
+        }).join('')}</div>
+        <div class="wo-actions">
+          ${review ? `<button class="wo-main" style="background:#333" onclick="woDone()">Finalitza sense fer-los</button>`
+                   : `<button class="wo-sec" onclick="woCloseList()">← Tornar</button>`}
+        </div>
       </div>`;
     return;
   }
