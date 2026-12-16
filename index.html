@@ -356,6 +356,45 @@
   .wo-it.skipped .wo-ic { background: #b45309; }
   .wo-it.cur { box-shadow: inset 0 0 0 2px #fff; }
 
+  .rings { margin-top: 10px; background: var(--card); border-radius: 12px; padding: 12px; }
+  .rings.full { box-shadow: inset 0 0 0 2px #3d8b3d; }
+  .rhead { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+  .rhead span { font-size: 11px; color: var(--muted); }
+  .rrow { display: flex; justify-content: space-around; margin-top: 8px; }
+  .rc { text-align: center; width: 90px; }
+  .ring { width: 66px; height: 66px; }
+  .rk { font-size: 11px; color: #888; margin-top: 2px; }
+  .rv { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--dark); }
+  .nextbadge { width: 100%; margin-top: 10px; border: none; background: var(--soft); border-radius: 10px; padding: 9px 10px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 6px; align-items: center; text-align: left; cursor: pointer; font-family: inherit; }
+  .nbi { font-size: 24px; grid-row: span 2; }
+  .nbt { font-size: 11.5px; color: #777; line-height: 1.35; }
+  .nbt b { color: var(--dark); font-size: 13px; }
+  .nbp { height: 5px; background: #e4e3de; border-radius: 3px; overflow: hidden; }
+  .nbp i { display: block; height: 100%; background: #f59e0b; border-radius: 3px; }
+  .quick.q4 { grid-template-columns: repeat(4, 1fr); }
+  .quick.q4 small { font-size: 10px; }
+  .bgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .badge2 { background: var(--soft); border-radius: 12px; padding: 10px 6px; text-align: center; position: relative; }
+  .badge2 .bic { font-size: 28px; filter: grayscale(1); opacity: 0.35; }
+  .badge2 .bn { font-size: 11px; color: #999; margin-top: 4px; line-height: 1.3; min-height: 28px; }
+  .badge2.on { background: #fff7e8; box-shadow: inset 0 0 0 1.5px #f59e0b; }
+  .badge2.on .bic { filter: none; opacity: 1; }
+  .badge2.on .bn { color: var(--dark); font-weight: 700; }
+  .badge2 .bok { position: absolute; top: 5px; right: 7px; color: #f59e0b; font-weight: 700; font-size: 12px; }
+  .bbar { height: 4px; background: #e4e3de; border-radius: 2px; overflow: hidden; margin-top: 6px; }
+  .bbar i { display: block; height: 100%; background: #f59e0b; }
+  .cele { position: fixed; inset: 0; z-index: 600; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; padding: 24px; }
+  .cele.show { display: flex; }
+  .cele-box { position: relative; overflow: hidden; background: #fff; border-radius: 22px; padding: 30px 22px 22px; width: 100%; max-width: 340px; text-align: center; animation: pop 0.35s ease-out; }
+  .cele-ic { font-size: 76px; line-height: 1; }
+  .cele-t { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #f59e0b; margin-top: 12px; }
+  .cele-n { font-family: 'DM Serif Display', serif; font-size: 28px; line-height: 1.1; margin-top: 6px; }
+  .cele-g { font-size: 12px; color: #888; margin-top: 4px; }
+  .cele-box button { margin-top: 18px; width: 100%; border: none; background: var(--dark); color: #fff; border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .conf { position: absolute; top: -12px; width: 7px; height: 12px; border-radius: 2px; animation: fall 1.6s ease-in forwards; }
+  @keyframes fall { to { top: 110%; } }
+  @keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
   .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -391,6 +430,7 @@
 <div class="sheet" id="sheet"></div>
 <div class="wo" id="wo"></div>
 <button class="wobar" id="woBar" onclick="restoreWO()"></button>
+<div class="cele" id="cele"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -823,11 +863,13 @@ function renderWeek() {
   const tdays = trainingDays();
   const mStart = new Date(today().getFullYear(), today().getMonth(), 1);
   const wk = Object.keys(tdays).filter(d => d0(d) >= mStart && d0(d) <= today()).length;
+  notes += ringsHTML();
   notes += volumeHTML();
-  notes += `<div class="quick q3">
+  notes += `<div class="quick q3 q4">
     <button onclick="openAct()"><span>📷</span><b>Activitat</b><small>De Strava</small></button>
     <button onclick="openHistory()"><span>📊</span><b>Historial</b><small>${wk} ${wk === 1 ? 'dia' : 'dies'} al mes</small></button>
     <button onclick="openCalendar()"><span>📅</span><b>Objectius</b><small>Curses</small></button>
+    <button onclick="openBadges()"><span>🏅</span><b>Fites</b><small>Medalles</small></button>
   </div>`;
   document.getElementById('notices').innerHTML = notes;
 }
@@ -949,7 +991,7 @@ function renderInfo() {
 }
 
 // ---------- Accions ----------
-function renderAll() { renderHeader(); renderWeek(); renderSession(); renderInfo(); }
+function renderAll() { renderHeader(); renderWeek(); renderSession(); renderInfo(); setTimeout(checkBadges, 400); }
 function setWeek(off, idx) { weekOffset = off; selIdx = idx; openRows.clear(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 function shiftWeek(n) { setWeek(weekOffset + n, weekOffset + n === 0 ? todayIdx : 0); }
 function goToday() { setWeek(0, todayIdx); }
@@ -971,6 +1013,7 @@ function toggleDone(id) {
   renderWeek(); renderSession();
   const s = effectiveSession(selIdx);
   if (s && doneCount(selIdx, s) === allItems(s).length) toast('Sessió completada! 💪');
+  setTimeout(checkBadges, 400);
 }
 function saveLog(id) {
   const inp = document.getElementById('inp-' + id);
@@ -1150,7 +1193,7 @@ function exitWorkout(force) {
   lsDel('rh_wo');
   document.getElementById('wo').classList.remove('show');
   document.body.style.overflow = '';
-  renderWOBar(); renderWeek(); renderSession();
+  renderWOBar(); renderWeek(); renderSession(); setTimeout(checkBadges, 400);
 }
 function saveWO() { if (WO) lsSet('rh_wo', JSON.stringify(WO)); }
 function loadWO() {
@@ -2144,6 +2187,158 @@ function volumeChartsHTML() {
     ${weeks.length > 1 ? miniChart(ptsH, '#2563eb') : `<div class="whint">Aquesta setmana: ${fmtDur(last.h * 3600)} · ${last.d} m+. La gràfica apareix a partir de la segona setmana.</div>`}
     <div class="evtitle" style="margin-top:14px">Sortida més llarga de cada setmana (hores)</div>
     ${weeks.length > 1 ? miniChart(ptsL, '#d97706') : `<div class="whint">Aquesta setmana: ${fmtDur(last.l * 3600)}. Objectiu del setembre: 8–10 h.</div>`}`;
+}
+
+// ---------- Anells setmanals i fites ----------
+function weekSessions(mon) {
+  const keep = weekOffset;
+  weekOffset = Math.round((mon - thisMonday) / DAY_MS / 7);
+  let planned = 0, done = 0;
+  for (let i = 0; i < 7; i++) {
+    const s = effectiveSession(i);
+    if (!s || s.type === 'REST') continue;
+    const items = allItems(s); if (!items.length) continue;
+    planned++;
+    if (doneCount(i, s) === items.length) done++;
+  }
+  weekOffset = keep;
+  return { planned, done };
+}
+function weekRings(mon) {
+  const p = phaseForDate(new Date(mon.getTime() + 3 * DAY_MS));
+  const t = weekTotals(mon), ss = weekSessions(mon);
+  const hr = rangeOf(p.hours), dr = rangeOf(p.dplus);
+  const rings = [{ k: 'Sessions', v: ss.done, goal: ss.planned, txt: `${ss.done}/${ss.planned}`, color: '#3d8b3d' }];
+  if (hr) rings.push({ k: 'Hores', v: t.hours, goal: hr[0], txt: `${String(Math.round(t.hours * 10) / 10).replace('.', ',')}/${hr[0]} h`, color: '#2563eb' });
+  if (dr) rings.push({ k: 'Desnivell', v: t.dplus, goal: dr[0], txt: `${t.dplus}/${dr[0]} m`, color: '#d97706' });
+  rings.forEach(r => r.pct = r.goal ? Math.min(1, r.v / r.goal) : 0);
+  return { rings, complete: rings.every(r => r.goal > 0 && r.v >= r.goal) };
+}
+function ringSVG(r) {
+  const R = 30, C = 2 * Math.PI * R;
+  return `<svg viewBox="0 0 76 76" class="ring">
+    <circle cx="38" cy="38" r="${R}" stroke="${r.color}" stroke-opacity="0.15" stroke-width="9" fill="none"/>
+    <circle cx="38" cy="38" r="${R}" stroke="${r.color}" stroke-width="9" fill="none" stroke-linecap="round"
+      stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - r.pct)).toFixed(1)}" transform="rotate(-90 38 38)"/>
+    ${r.pct >= 1 ? `<text x="38" y="44" text-anchor="middle" font-size="18" fill="${r.color}">✓</text>` : `<text x="38" y="43" text-anchor="middle" font-family="DM Mono, monospace" font-size="13" font-weight="500" fill="#141414">${Math.round(r.pct * 100)}%</text>`}
+  </svg>`;
+}
+function ringsHTML() {
+  const w = weekRings(mondayOf());
+  const next = nextBadge();
+  return `<div class="rings${w.complete ? ' full' : ''}">
+    <div class="rhead"><b>${w.complete ? '🎉 Setmana completa!' : 'Objectius de la setmana'}</b>${weekOffset === 0 ? `<span>${streakWeeks()} ${streakWeeks() === 1 ? 'setmana' : 'setmanes'} seguides 🔥</span>` : ''}</div>
+    <div class="rrow">${w.rings.map(r => `<div class="rc">${ringSVG(r)}<div class="rk">${r.k}</div><div class="rv">${r.txt}</div></div>`).join('')}</div>
+    ${next ? `<button class="nextbadge" onclick="openBadges()"><span class="nbi">${next.icon}</span><span class="nbt"><b>Proper repte: ${next.name}</b><br>${next.left}</span><span class="nbp"><i style="width:${Math.round(next.pct * 100)}%"></i></span></button>` : ''}
+  </div>`;
+}
+function streakWeeks() {
+  let n = 0;
+  if (weekRings(thisMonday).complete) n++;
+  for (let w = 1; w < 100; w++) {
+    const mon = new Date(thisMonday.getTime() - w * 7 * DAY_MS);
+    if (mon < d0(PHASES[0].start)) break;
+    if (weekRings(mon).complete) n++; else break;
+  }
+  return n;
+}
+
+// ---- Fites ----
+function statsAll() {
+  const acts = getActs().filter(a => a.type !== 'other');
+  const dplus = acts.filter(a => a.type !== 'bike').reduce((s, a) => s + (a.dplus || 0), 0);
+  const hours = acts.reduce((s, a) => s + (a.sec || 0), 0) / 3600;
+  const longest = Math.max(0, ...acts.filter(a => a.type !== 'bike').map(a => a.sec || 0)) / 3600;
+  let strength = 0;
+  const days = trainingDays();
+  Object.keys(days).forEach(d => {
+    const s = sessionForDate(d);
+    if (s && (s.type === 'GYM' || s.type === 'MIX') && dayStatus(d, days[d]).full && !days[d].every(x => x.startsWith('act:'))) strength++;
+    const f = freeSession(d); if (f && allItems(f).every(ex => lsGet(`rh_done_${d}_${ex.id}`, null) === '1')) strength++;
+  });
+  let bestStreak = 0, cur = 0;
+  for (let m = new Date(d0(PHASES[0].start)); m <= thisMonday; m = new Date(m.getTime() + 7 * DAY_MS)) {
+    if (weekRings(m).complete) { cur++; bestStreak = Math.max(bestStreak, cur); } else if (m < thisMonday) cur = 0;
+  }
+  const evDone = getEvents().filter(e => daysTo(e.date) <= 0 && (days[e.date] || []).length).map(e => e.id);
+  return { dplus, hours, longest, strength, bestStreak, sessions: Object.keys(days).length, evDone };
+}
+const fmtN = n => Math.round(n).toLocaleString('ca-ES');
+function badgeDefs(st) {
+  const L = [];
+  const tier = (group, icon, list, val, unit, fmt, extra = {}) => list.forEach((g, i) => L.push({
+    id: `${group}-${g}`, group, icon, name: (extra.names && extra.names[i]) || `${fmt(g)} ${unit}`, val, goal: g, fmt, unit,
+  }));
+  L.push({ id: 'first', group: 'Inici', icon: '🌱', name: 'Primer entrenament', val: st.sessions, goal: 1, fmt: fmtN, unit: 'dia' });
+  tier('Desnivell acumulat', '⛰️', [1000, 2500, 5000, 10000, 25000, 50000], st.dplus, 'm+', fmtN, { names: ['1.000 m+', '2.500 m+', '5.000 m+ · una Matxicots!', '10.000 m+', '25.000 m+', '50.000 m+ · més de 5 Everests'] });
+  tier('Sortida més llarga', '⏱️', [2, 3, 4, 5, 6, 8, 10], st.longest, 'h', x => String(Math.round(x * 10) / 10).replace('.', ','), { names: ['2 h seguides', '3 h seguides', '4 h seguides', '5 h seguides', '6 h seguides', '8 h seguides', '10 h · a punt per a la Matxicots'] });
+  tier('Hores totals', '🫀', [10, 25, 50, 100, 200], st.hours, 'h', fmtN);
+  tier('Sessions de força', '🏋️', [5, 10, 25, 50, 75], st.strength, 'sessions', fmtN);
+  tier('Setmanes completes seguides', '🔥', [2, 4, 8, 12, 20], st.bestStreak, 'setmanes', fmtN);
+  getEvents().forEach(e => L.push({ id: 'ev-' + e.id, group: 'Objectius', icon: e.prio === 'A' ? '🏆' : '🏁', name: e.name, val: st.evDone.includes(e.id) ? 1 : 0, goal: 1, fmt: fmtN, unit: '', date: e.date }));
+  L.forEach(b => { b.done = b.val >= b.goal; b.pct = Math.min(1, b.val / b.goal); });
+  return L;
+}
+function nextBadge() {
+  const L = badgeDefs(statsAll()).filter(b => !b.done && b.group !== 'Objectius' && b.group !== 'Inici');
+  if (!L.length) return null;
+  // el més proper en cada grup, i d'aquests el que tingui més progrés
+  const firstPerGroup = {}; L.forEach(b => { if (!firstPerGroup[b.group]) firstPerGroup[b.group] = b; });
+  const b = Object.values(firstPerGroup).sort((a, c) => c.pct - a.pct)[0];
+  const left = b.goal - b.val;
+  b.left = `${b.group} · et ${left === 1 && b.unit === 'sessions' ? 'en falta' : 'en falten'} ${b.fmt(left)} ${b.unit}`;
+  return b;
+}
+
+// Celebració quan es desbloqueja una fita nova
+function checkBadges() {
+  let seen; try { seen = JSON.parse(lsGet('rh_badges', 'null')); } catch { seen = null; }
+  const done = badgeDefs(statsAll()).filter(b => b.done);
+  const ids = done.map(b => b.id);
+  if (seen === null) { lsSet('rh_badges', JSON.stringify(ids)); return; }
+  const fresh = done.filter(b => !seen.includes(b.id));
+  if (fresh.length) { lsSet('rh_badges', JSON.stringify(Array.from(new Set(seen.concat(ids))))); celebrate(fresh); }
+}
+function celebrate(list) {
+  const b = list[list.length - 1];
+  const el = document.getElementById('cele');
+  const colors = ['#3d8b3d', '#2563eb', '#d97706', '#c2410c', '#7c3aed', '#f59e0b'];
+  el.innerHTML = `<div class="cele-box">
+      ${Array.from({ length: 40 }, (_, i) => `<i class="conf" style="left:${Math.random() * 100}%;background:${colors[i % colors.length]};animation-delay:${(Math.random() * 0.6).toFixed(2)}s;transform:rotate(${Math.round(Math.random() * 360)}deg)"></i>`).join('')}
+      <div class="cele-ic">${b.icon}</div>
+      <div class="cele-t">Fita desbloquejada!</div>
+      <div class="cele-n">${b.name}</div>
+      <div class="cele-g">${b.group}${list.length > 1 ? ` · i ${list.length - 1} més` : ''}</div>
+      <button onclick="document.getElementById('cele').classList.remove('show')">Som-hi! 💪</button>
+    </div>`;
+  el.classList.add('show');
+  try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch {}
+}
+
+function openBadges() {
+  sheetId = '__badges';
+  const st = statsAll(), L = badgeDefs(st);
+  const groups = [...new Set(L.map(b => b.group))];
+  const nDone = L.filter(b => b.done).length;
+  document.getElementById('sheet').innerHTML = `
+    <h3>🏅 Fites</h3>
+    <div class="meta">${nDone} de ${L.length} desbloquejades</div>
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><div class="v">${fmtN(st.dplus)} m+</div><div class="k">desnivell total</div></div>
+      <div class="stat"><div class="v">${String(Math.round(st.hours * 10) / 10).replace('.', ',')} h</div><div class="k">hores totals</div></div>
+      <div class="stat"><div class="v">${st.strength}</div><div class="k">sessions de força</div></div>
+    </div>
+    ${groups.map(g => `
+      <div class="evtitle" style="margin-top:16px">${g}</div>
+      <div class="bgrid">${L.filter(b => b.group === g).map(b => `
+        <div class="badge2${b.done ? ' on' : ''}">
+          <div class="bic">${b.icon}</div>
+          <div class="bn">${b.name}</div>
+          ${b.done ? '<div class="bok">✓</div>' : `<div class="bbar"><i style="width:${Math.round(b.pct * 100)}%"></i></div>`}
+        </div>`).join('')}</div>`).join('')}
+    <div class="btns"><button class="b-main" onclick="closeSheet()">Fet</button></div>`;
+  document.getElementById('sheet').classList.add('show', 'tall');
+  document.getElementById('sheetBg').classList.add('show');
 }
 
 // ---------- Comptadors ----------
