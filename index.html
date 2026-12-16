@@ -443,7 +443,7 @@ const WARM_GYM = { id:"esc-forca", name:"Escalfament", sets:"—", reps:"8 min",
 const PEU = { label:"Peu · 10 min", items:[EX.rathleff, EX.shortFoot, EX.calfStretch] };
 const SUPERIOR = { id:"dc", title:"Tren superior", type:"GYM",
   blocks:[{ items:[EX.pullup, EX.press, EX.row, EX.farmer, EX.deadbug] }],
-  hint:"Opcional: només si hi ha temps i son. No carrega les cames." };
+  hint:"No carrega les cames. Si aquest dia no pots, recupera-la divendres." };
 const REST = (id, hint="Descansa o camina amb el gos. El descans també és entrenament.") => ({ id, title:"Descans", type:"REST", blocks:[], hint });
 
 // ---------- Fases ----------
@@ -492,9 +492,9 @@ const PHASES = [
         { label:"Força A · cames", items:[WARM_GYM, EX.squat, EX.rdl, v(EX.hipThrust,{sets:"3", rest:'75"'}), EX.rathleff, v(EX.soleus,{rest:'45"'}), v(EX.pallof,{sets:"2"})] }, { label:"Tren superior · empènyer", items:[ v(EX.press,{rest:'60"'}), EX.pushup ] } ] },
       { id:"dm", title:"Pujades", type:"RUN", blocks:[
         { items:[ warm("esc-dm"), run("pujades-dm","Pujades Z4","6–8 × 3'","Baixar trotant. Des de l'abril: 3 × 10' Z3–Z4.", {priority:true}), run("tornada-dm","Tornada a la calma","10 min","Caminant + estiraments.") ] } ] },
-      { id:"dc", title:"Rodatge Z2", type:"RUN", blocks:[
-        { items:[ run("z2-dc","Rodatge Z2","45–60 min","Suau de veritat.", {priority:true}) ] },
-        { label:"Opcional · tren superior", items:[EX.pullup, EX.row, EX.farmer, EX.deadbug] } ] },
+      { id:"dc", title:"Z2 + tren superior", type:"RUN", blocks:[
+        { items:[ run("z2-dc","Rodatge Z2","40 min","Suau de veritat.", {priority:true}) ] },
+        { label:"Tren superior", items:[v(EX.pullup,{sets:"3"}), v(EX.press,{rest:'60"'}), v(EX.row,{rest:'60"'})] } ] },
       { id:"dj", title:"Força B", type:"GYM", blocks:[
         { label:"Força B · excèntrics i salts", items:[WARM_GYM, EX.stepUpDown, EX.slRdl, v(EX.nordic,{rest:'60"'}), EX.boxjump, v(EX.monster,{sets:"2"}), EX.tibial] },
         { label:"Tren superior · estirar", items:[ v(EX.pullup,{sets:"3"}), v(EX.row,{rest:'60"'}) ] },
@@ -526,8 +526,9 @@ const PHASES = [
         { items:[ WARM_GYM, v(EX.squat,{sets:"3", reps:"5"}), v(EX.rdl,{sets:"3", reps:"6"}), v(EX.stepdown,{sets:"2"}), v(EX.calf,{sets:"2"}), v(EX.pallof,{sets:"2"}), EX.rathleff ] }, { label:"Tren superior", items:[ v(EX.press,{sets:"2", rest:'60"'}), v(EX.row,{sets:"2", rest:'60"'}) ] } ] },
       { id:"dm", title:"Llindar en pujada", type:"RUN", blocks:[
         { items:[ warm("esc-dm"), run("llindar-dm","Llindar Z3 amb bastons","3 × 12'","A ritme de cursa a les pujades. 3' de recuperació baixant suau.", {priority:true}), run("tornada-dm","Tornada a la calma","5 min","Caminant.") ] } ] },
-      { id:"dc", title:"Rodatge Z2", type:"RUN", blocks:[
-        { items:[ run("z2-dc","Rodatge Z2","50–60 min","Suau.", {priority:true}) ] } ] },
+      { id:"dc", title:"Z2 + tren superior", type:"RUN", blocks:[
+        { items:[ run("z2-dc","Rodatge Z2","40 min","Suau.", {priority:true}) ] },
+        { label:"Tren superior", items:[v(EX.pullup,{sets:"2"}), v(EX.press,{sets:"2", rest:'60"'})] } ] },
       { id:"dj", title:"Z2 + tècnica de baixada", type:"RUN", blocks:[
         { items:[ run("z2-dj","Rodatge Z2","35 min","Suau."), run("baixada-dj","Tècnica de baixada","15 min","Passos curts i ràpids, mirada 3–4 m endavant, braços oberts.", {priority:true}), EX.rathleff ] } ] },
       REST("dv"),
@@ -1985,7 +1986,7 @@ function markPlanFromAct(a) {
   const s = sessionForDate(a.date);
   const marked = [];
   if (s && ['RUN', 'MNT', 'EVT'].includes(s.type) && a.type !== 'other') {
-    const items = allItems(s);
+    const items = allItems(s).filter(ex => ex.sets === '—');
     items.forEach(ex => { const k = `rh_done_${a.date}_${ex.id}`; if (lsGet(k, null) !== '1') { lsSet(k, '1'); marked.push(ex.id); } });
     const main = items.find(ex => ex.priority && ex.log) || items.find(ex => ex.log);
     if (main) {
