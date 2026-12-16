@@ -395,6 +395,15 @@
   @keyframes fall { to { top: 110%; } }
   @keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
+  .month { width: 100%; margin-top: 10px; border: none; background: var(--soft); border-radius: 10px; padding: 9px 10px; text-align: left; cursor: pointer; font-family: inherit; }
+  .month.full { box-shadow: inset 0 0 0 1.5px #f59e0b; background: #fff7e8; }
+  .mhead { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--dark); }
+  .mhead span { font-size: 10.5px; color: #999; }
+  .mrow { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; margin-top: 6px; font-size: 12px; }
+  .mbar { height: 6px; background: #e4e3de; border-radius: 3px; overflow: hidden; }
+  .mbar i { display: block; height: 100%; background: #7c3aed; border-radius: 3px; }
+  .mv { font-family: 'DM Mono', monospace; font-size: 10.5px; color: #555; white-space: nowrap; }
+
   .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -2227,20 +2236,73 @@ function ringsHTML() {
   const w = weekRings(mondayOf());
   const next = nextBadge();
   return `<div class="rings${w.complete ? ' full' : ''}">
-    <div class="rhead"><b>${w.complete ? '🎉 Setmana completa!' : 'Objectius de la setmana'}</b>${weekOffset === 0 ? `<span>${streakWeeks()} ${streakWeeks() === 1 ? 'setmana' : 'setmanes'} seguides 🔥</span>` : ''}</div>
+    <div class="rhead"><b>${w.complete ? '🎉 Setmana completa!' : 'Objectius de la setmana'}</b>${weekOffset === 0 ? `<span>🔥 ${streakWeeks()} ${streakWeeks() === 1 ? 'setmana' : 'setmanes'} seguides</span>` : ''}</div>
     <div class="rrow">${w.rings.map(r => `<div class="rc">${ringSVG(r)}<div class="rk">${r.k}</div><div class="rv">${r.txt}</div></div>`).join('')}</div>
+    ${weekOffset === 0 ? monthHTML() : ''}
     ${next ? `<button class="nextbadge" onclick="openBadges()"><span class="nbi">${next.icon}</span><span class="nbt"><b>Proper repte: ${next.name}</b><br>${next.left}</span><span class="nbp"><i style="width:${Math.round(next.pct * 100)}%"></i></span></button>` : ''}
   </div>`;
 }
+// Ratxa a l'estil Strava: setmanes seguides amb almenys un entrenament
+function activeWeek(mon, days) {
+  const a = iso(mon), b = iso(new Date(mon.getTime() + 7 * DAY_MS));
+  return Object.keys(days).some(d => d >= a && d < b);
+}
 function streakWeeks() {
-  let n = 0;
-  if (weekRings(thisMonday).complete) n++;
-  for (let w = 1; w < 100; w++) {
+  const days = trainingDays();
+  let n = activeWeek(thisMonday, days) ? 1 : 0;
+  for (let w = 1; w < 200; w++) {
     const mon = new Date(thisMonday.getTime() - w * 7 * DAY_MS);
-    if (mon < d0(PHASES[0].start)) break;
-    if (weekRings(mon).complete) n++; else break;
+    if (activeWeek(mon, days)) n++; else break;
   }
   return n;
+}
+
+// ---- Reptes mensuals ----
+function monthKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+function monthDefaults(mk) {
+  const [y, m] = mk.split('-').map(Number);
+  const p = phaseForDate(new Date(y, m - 1, 15));
+  const dr = rangeOf(p.dplus);
+  const dplus = dr ? Math.round((dr[0] + dr[1]) / 2 * 4.3 / 500) * 500 : 6000;
+  const km = { base: 100, constr: 130, espec: 160, afin: 80 }[p.id] || 100;
+  return { km, dplus };
+}
+function monthGoal(mk) { try { return { ...monthDefaults(mk), ...JSON.parse(lsGet('rh_month_' + mk, '{}')) }; } catch { return monthDefaults(mk); } }
+function monthTotals(mk) {
+  const acts = getActs().filter(a => a.date.startsWith(mk) && (a.type === 'run' || a.type === 'mnt'));
+  return { km: acts.reduce((s, a) => s + (a.km || 0), 0), dplus: acts.reduce((s, a) => s + (a.dplus || 0), 0) };
+}
+const MONTHS_CAP = ['Gener','Febrer','Març','Abril','Maig','Juny','Juliol','Agost','Setembre','Octubre','Novembre','Desembre'];
+function monthHTML() {
+  const mk = monthKey(today()), g = monthGoal(mk), t = monthTotals(mk);
+  const bar = (v, goal, icon, txt) => `<div class="mrow"><span>${icon}</span><div class="mbar"><i style="width:${Math.min(100, v / goal * 100)}%"></i></div><span class="mv">${txt}</span></div>`;
+  const done = t.km >= g.km && t.dplus >= g.dplus;
+  return `<button class="month${done ? ' full' : ''}" onclick="openMonth()">
+    <div class="mhead"><b>${done ? '🏆 ' : ''}Repte de ${MONTHS_CAP[today().getMonth()].toLowerCase()}</b><span>${new Date(today().getFullYear(), today().getMonth() + 1, 0).getDate() - today().getDate()} dies · edita ›</span></div>
+    ${bar(t.km, g.km, '🏃', `${fmtN(t.km)} / ${fmtN(g.km)} km`)}
+    ${bar(t.dplus, g.dplus, '⛰', `${fmtN(t.dplus)} / ${fmtN(g.dplus)} m+`)}
+  </button>`;
+}
+function openMonth() {
+  const mk = monthKey(today()), g = monthGoal(mk);
+  sheetId = '__month';
+  document.getElementById('sheet').classList.remove('tall');
+  document.getElementById('sheet').innerHTML = `
+    <h3>🏆 Repte de ${MONTHS_CAP[today().getMonth()].toLowerCase()}</h3>
+    <div class="meta">Compta les activitats de córrer i muntanya que puges amb 📷 Activitat.</div>
+    <div class="wset">
+      <div><label>Quilòmetres</label><input id="mKm" type="text" inputmode="numeric" value="${g.km}"></div>
+      <div><label>Desnivell (m+)</label><input id="mD" type="text" inputmode="numeric" value="${g.dplus}"></div>
+    </div>
+    <div class="whint">Proposta segons la fase: ${monthDefaults(mk).km} km i ${fmtN(monthDefaults(mk).dplus)} m+.</div>
+    <div class="btns"><button class="b-sec" onclick="closeSheet()">Cancel·la</button><button class="b-main" onclick="saveMonth()">Desa</button></div>`;
+  document.getElementById('sheet').classList.add('show');
+  document.getElementById('sheetBg').classList.add('show');
+}
+function saveMonth() {
+  const km = num(document.getElementById('mKm').value), d = num(document.getElementById('mD').value);
+  lsSet('rh_month_' + monthKey(today()), JSON.stringify({ ...(km ? { km: Math.round(km) } : {}), ...(d ? { dplus: Math.round(d) } : {}) }));
+  closeSheet(); renderAll(); toast('Repte desat');
 }
 
 // ---- Fites ----
@@ -2260,8 +2322,17 @@ function statsAll() {
   for (let m = new Date(d0(PHASES[0].start)); m <= thisMonday; m = new Date(m.getTime() + 7 * DAY_MS)) {
     if (weekRings(m).complete) { cur++; bestStreak = Math.max(bestStreak, cur); } else if (m < thisMonday) cur = 0;
   }
+  let actStreakBest = 0, run = 0;
+  for (let m = new Date(d0(PHASES[0].start)); m <= thisMonday; m = new Date(m.getTime() + 7 * DAY_MS)) {
+    if (activeWeek(m, days)) { run++; actStreakBest = Math.max(actStreakBest, run); } else if (m < thisMonday) run = 0;
+  }
+  const months = [];
+  for (let d = new Date(2026, 11, 1); d <= today(); d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+    const mk = monthKey(d), g = monthGoal(mk), t = monthTotals(mk);
+    months.push({ mk, label: `${MONTHS_CAP[d.getMonth()]} ${d.getFullYear()}`, done: t.km >= g.km && t.dplus >= g.dplus, pct: Math.min(t.km / g.km, t.dplus / g.dplus) });
+  }
   const evDone = getEvents().filter(e => daysTo(e.date) <= 0 && (days[e.date] || []).length).map(e => e.id);
-  return { dplus, hours, longest, strength, bestStreak, sessions: Object.keys(days).length, evDone };
+  return { dplus, hours, longest, strength, bestStreak, actStreakBest, months, sessions: Object.keys(days).length, evDone };
 }
 const fmtN = n => Math.round(n).toLocaleString('ca-ES');
 function badgeDefs(st) {
@@ -2274,13 +2345,15 @@ function badgeDefs(st) {
   tier('Sortida més llarga', '⏱️', [2, 3, 4, 5, 6, 8, 10], st.longest, 'h', x => String(Math.round(x * 10) / 10).replace('.', ','), { names: ['2 h seguides', '3 h seguides', '4 h seguides', '5 h seguides', '6 h seguides', '8 h seguides', '10 h · a punt per a la Matxicots'] });
   tier('Hores totals', '🫀', [10, 25, 50, 100, 200], st.hours, 'h', fmtN);
   tier('Sessions de força', '🏋️', [5, 10, 25, 50, 75], st.strength, 'sessions', fmtN);
-  tier('Setmanes completes seguides', '🔥', [2, 4, 8, 12, 20], st.bestStreak, 'setmanes', fmtN);
+  tier('Ratxa d\'activitat', '🔥', [4, 8, 12, 26, 39], st.actStreakBest, 'setmanes', fmtN, { names: ['4 setmanes seguides', '8 setmanes seguides', '12 setmanes seguides', '26 setmanes · mig any!', '39 setmanes · fins a la Matxicots'] });
+  tier('Setmanes completes seguides', '🎯', [2, 4, 8, 12, 20], st.bestStreak, 'setmanes', fmtN);
+  st.months.forEach(m => L.push({ id: 'month-' + m.mk, group: 'Reptes mensuals', icon: '🏆', name: m.label, val: m.done ? 1 : m.pct, goal: 1, fmt: x => Math.round(x * 100) + '%', unit: '' }));
   getEvents().forEach(e => L.push({ id: 'ev-' + e.id, group: 'Objectius', icon: e.prio === 'A' ? '🏆' : '🏁', name: e.name, val: st.evDone.includes(e.id) ? 1 : 0, goal: 1, fmt: fmtN, unit: '', date: e.date }));
   L.forEach(b => { b.done = b.val >= b.goal; b.pct = Math.min(1, b.val / b.goal); });
   return L;
 }
 function nextBadge() {
-  const L = badgeDefs(statsAll()).filter(b => !b.done && b.group !== 'Objectius' && b.group !== 'Inici');
+  const L = badgeDefs(statsAll()).filter(b => !b.done && !['Objectius', 'Inici', 'Reptes mensuals'].includes(b.group));
   if (!L.length) return null;
   // el més proper en cada grup, i d'aquests el que tingui més progrés
   const firstPerGroup = {}; L.forEach(b => { if (!firstPerGroup[b.group]) firstPerGroup[b.group] = b; });
@@ -2495,6 +2568,15 @@ function resetCounter() {
   const a = { id: 'a-strava-1213', date: '2026-12-13', type: 'run', sec: 7891, km: 21.35, dplus: 426, rpe: null };
   markPlanFromAct(a);
   const arr = getActs(); arr.push(a); setActs(arr);
+})();
+(function seedTrencacims() {
+  if (lsGet('rh_seed_trenca', null)) return;
+  lsSet('rh_seed_trenca', '1');
+  const evs = getEvents();
+  if (evs.some(e => /trencacims/i.test(e.name))) return;
+  evs.push({ id: 'trencacims', name: 'Trencacims Paüls (per decidir)', date: '2027-04-11', km: 23, dplus: 1650, prio: 'B',
+    note: 'Per decidir si la fas i quina distància. Mitja: 23 km i 1.650 m+ (diumenge). També hi ha la Skyrace de 36 km. Cursa de preparació en plena fase de Construcció.' });
+  setEvents(evs);
 })();
 loadWO();
 renderAll();
