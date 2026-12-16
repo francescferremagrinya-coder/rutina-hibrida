@@ -2263,7 +2263,11 @@ function monthDefaults(mk) {
   const [y, m] = mk.split('-').map(Number);
   const p = phaseForDate(new Date(y, m - 1, 15));
   const dr = rangeOf(p.dplus);
-  const dplus = dr ? Math.round((dr[0] + dr[1]) / 2 * 4.3 / 500) * 500 : 6000;
+  // Un repte assumible: una mica per sobre del mínim de la fase, i proporcional si el pla comença a mig mes
+  const daysIn = new Date(y, m, 0).getDate();
+  const start = d0(PHASES[0].start);
+  const frac = (start.getFullYear() === y && start.getMonth() === m - 1) ? (daysIn - start.getDate() + 1) / daysIn : 1;
+  const dplus = dr ? Math.max(500, Math.round((dr[0] + (dr[1] - dr[0]) * 0.25) * 4.3 * frac / 500) * 500) : 6000;
   const km = { base: 100, constr: 130, espec: 160, afin: 80 }[p.id] || 100;
   return { km, dplus };
 }
