@@ -404,6 +404,8 @@
   .mbar i { display: block; height: 100%; background: #7c3aed; border-radius: 3px; }
   .mv { font-family: 'DM Mono', monospace; font-size: 10.5px; color: #555; white-space: nowrap; }
 
+  .movebtn { background: #eef2ff; color: #3730a3; font-weight: 700; }
+
   .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -731,7 +733,7 @@ const isBig = e => e.prio === 'A' || (e.km || 0) >= 20 || (e.dplus || 0) >= 1000
 
 // Aplica els objectius al pla: el dia de l'objectiu, el dia abans, el dia després,
 // la llarga de la setmana i la setmana prèvia a un objectiu A.
-function effectiveSession(idx) {
+function effectiveSessionRaw(idx) {
   const p = weekPhase();
   const base = sessionAt(p, idx);
   const dIso = dateOfIdx(idx), dt = d0(dIso);
@@ -899,7 +901,7 @@ function renderSession() {
         <h2>${s ? s.title : 'Dia lliure'}</h2>
         <div class="big-ic">😴</div>
         <div class="hint">${s ? s.hint : (mode === 'minima' ? 'Setmana mínima: avui no toca res. Si tens temps i ganes, camina una estona.' : 'Descansa.')}</div>
-      </div>` + freeBlockHTML(dIso);
+      </div>${s && s.movedTo ? `<button class="editev" onclick="undoMove('${s.movedTo}')">Desfés el canvi</button>` : ''}` + freeBlockHTML(dIso);
     return;
   }
 
@@ -926,7 +928,9 @@ function renderSession() {
       ${items.some(ex => ex.sets !== '—') ? `<button class="startwo" style="color:${color}" onclick="startWorkout()">▶ ${WO && WO.phase !== 'done' && WO.date !== dIso ? "Torna a l'entrenament en marxa" : ((WO && WO.phase !== 'done') || (done && done < items.length) ? 'Continua' : 'Comença') + " l'entrenament"}</button>` : ''}
     </div>
     <div class="list">${rows}</div>
-    ${s.ev ? `<button class="editev" onclick="openCalendar('${s.ev.date}')">Edita l'objectiu</button>` : ''}` + freeBlockHTML(dIso);
+    ${s.ev ? `<button class="editev" onclick="openCalendar('${s.ev.date}')">Edita l'objectiu</button>` : ''}
+    ${s.movedFrom || getMoves()[dIso] ? `<button class="editev" onclick="undoMove('${dIso}')">Desfés el canvi de dia</button>`
+      : (!s.ev && !isToday && Math.abs(daysTo(dIso)) <= 6 ? `<button class="editev movebtn" onclick="moveSessionTo('${dIso}', '${iso(today())}')">↪ Fes aquesta sessió avui</button>` : '')}` + freeBlockHTML(dIso);
 }
 
 function specOf(ex) {
@@ -1594,6 +1598,50 @@ function backupHTML() {
 const LOG_MAX = 120;
 let histMonth = null, histSel = null, histOpenEx = null;
 
+// ---- Moure sessions entre dies ----
+function getMoves() { try { return JSON.parse(lsGet('rh_moves', '{}')); } catch { return {}; } }
+function setMoves(m) { lsSet('rh_moves', JSON.stringify(m)); }
+function rawForDate(dIso) {
+  const d = d0(dIso), di = (d.getDay() + 6) % 7, mon = new Date(d.getTime() - di * DAY_MS);
+  const keep = weekOffset; weekOffset = Math.round((mon - thisMonday) / DAY_MS / 7);
+  const s = effectiveSessionRaw(di); weekOffset = keep; return s;
+}
+function effectiveSession(idx) {
+  const dIso = dateOfIdx(idx), mv = getMoves();
+  if (mv[dIso]) {
+    const s = rawForDate(mv[dIso]);
+    if (s) return { ...s, movedFrom: mv[dIso], adj: `Moguda des del ${DAY_LONG[(d0(mv[dIso]).getDay() + 6) % 7].toLowerCase()} ${d0(mv[dIso]).getDate()}.` };
+  }
+  const to = Object.keys(mv).find(k => mv[k] === dIso);
+  if (to) return { id: DAY_IDS[idx], title: 'Sessió moguda', type: 'REST', movedTo: to, blocks: [],
+    hint: `L'has passat al ${DAY_LONG[(d0(to).getDay() + 6) % 7].toLowerCase()} ${d0(to).getDate()}.` };
+  return effectiveSessionRaw(idx);
+}
+function shiftMarks(s, fromIso, toIso) {
+  allItems(s).forEach(ex => { const a = `rh_done_${fromIso}_${ex.id}`; if (lsGet(a, null) === '1') { lsDel(a); lsSet(`rh_done_${toIso}_${ex.id}`, '1'); } });
+}
+// Intercanvia la sessió de dos dies (si el dia de destí era de descans, només es mou)
+function moveSessionTo(fromIso, toIso) {
+  if (fromIso === toIso) return;
+  const mv = getMoves();
+  [fromIso, toIso].forEach(d => { if (mv[d]) { const o = mv[d]; delete mv[d]; if (mv[o] === d) delete mv[o]; } });
+  const sFrom = rawForDate(fromIso), sTo = rawForDate(toIso);
+  mv[toIso] = fromIso;
+  if (sTo && sTo.type !== 'REST' && allItems(sTo).length) mv[fromIso] = toIso;
+  setMoves(mv);
+  shiftMarks(sFrom, fromIso, toIso);
+  goToDate(toIso); toast('Sessió canviada de dia');
+}
+function undoMove(dIso) {
+  const mv = getMoves();
+  const other = mv[dIso] || Object.keys(mv).find(k => mv[k] === dIso);
+  if (!other) return;
+  const to = mv[dIso] ? dIso : other, from = mv[to];
+  delete mv[to]; if (mv[from] === to) delete mv[from];
+  setMoves(mv);
+  shiftMarks(rawForDate(from), to, from);
+  renderAll(); toast('Canvi desfet');
+}
 function sessionForDate(dIso) {
   const d = d0(dIso), di = (d.getDay() + 6) % 7;
   const mon = new Date(d.getTime() - di * DAY_MS);
@@ -2208,10 +2256,15 @@ function weekSessions(mon) {
     if (!s || s.type === 'REST') continue;
     const items = allItems(s); if (!items.length) continue;
     planned++;
-    if (doneCount(i, s) === items.length) done++;
+    if (doneCount(i, s) >= Math.ceil(items.length / 2)) done++;
   }
+  // activitats que no han marcat cap sessió (per exemple, un dia canviat)
+  const a = iso(mon), b = iso(new Date(mon.getTime() + 7 * DAY_MS));
+  const countedDays = new Set();
+  for (let i = 0; i < 7; i++) { const s = effectiveSession(i); if (s && allItems(s).length && doneCount(i, s) >= Math.ceil(allItems(s).length / 2)) countedDays.add(dateOfIdx(i)); }
+  getActs().filter(x => x.date >= a && x.date < b && !(x.marked || []).length && x.type !== 'other').forEach(x => { if (!countedDays.has(x.date)) { done++; countedDays.add(x.date); } });
   weekOffset = keep;
-  return { planned, done };
+  return { planned, done: Math.min(done, Math.max(planned, done)) };
 }
 function weekRings(mon) {
   const p = phaseForDate(new Date(mon.getTime() + 3 * DAY_MS));
