@@ -459,10 +459,8 @@
 const PLAN_ID = (() => {
   let id = null;
   try { id = new URLSearchParams(location.search).get('pla'); } catch {}
-  try {
-    if (id) localStorage.setItem('rh_active_plan', id.toLowerCase());
-    else id = localStorage.getItem('rh_active_plan');
-  } catch {}
+  // El pla només el diu l'enllaç: així obrir l'enllaç d'un altre no canvia el teu
+  try { localStorage.removeItem('rh_active_plan'); } catch {}
   id = (id || 'francesc').toLowerCase();
   return ['francesc', 'albert'].includes(id) ? id : 'francesc';
 })();
