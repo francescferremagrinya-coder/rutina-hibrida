@@ -412,6 +412,10 @@
 
   .sstag { display: inline-block; margin-left: 6px; font-family: 'DM Mono', monospace; font-size: 9.5px; font-weight: 500; color: #b45309; background: #fff7e8; border-radius: 4px; padding: 1px 5px; vertical-align: 2px; }
 
+  .wkrow { display: grid; grid-template-columns: 90px 1fr; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); }
+  .wkrow:first-of-type { border-top: none; }
+  .wkrow select { width: 100%; padding: 8px 10px; border: 1px solid #e4e3de; border-radius: 8px; font-size: 13.5px; background: var(--soft); font-family: inherit; }
+
   .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -699,14 +703,14 @@ function applyAlbert() {
       hours: "2,5–3,5 h", dplus: "—", long: "1 h – 1 h 15",
       focus: "Força al gimnàs, judo i una sortida suau cada dissabte que es va allargant.",
       note: "Cada dissabte, 5–10 minuts més que l'anterior. Ritme de conversa.",
-      completa: [ GYM_A, JUDO, REST_A("dc"), OPT_RUN("dj", "Rodatge suau", "30 min", "Ritme molt còmode."), GYM_B,
+      completa: [ GYM_A, JUDO, REST_A("dc"), REST_A("dj"), GYM_B,
         { id: "ds", title: "Sortida llarga suau", type: "RUN", hint: "Dissabte al matí.", blocks: [{ items: [ run("llarga-ds", "Rodatge llarg Z2", "1 h – 1 h 15", "Pots parlar en frases. Cada setmana una mica més.", { priority: true }) ] }] },
         REST_A("dg") ], minima: null },
     { id: "espec", short: "Específic", start: "2027-01-18", end: "2027-02-14", color: "#2563eb",
       hours: "3–4 h", dplus: "—", long: "1 h 20 – 1 h 40",
       focus: "Allargar la sortida del dissabte i acostumar-se al ritme de mitja.",
-      note: "La sortida llarga acaba amb 15–20 minuts a ritme de cursa. Si fas la mitja de Barcelona (14 de febrer), aquesta setmana fes-la com a entrenament.",
-      completa: [ GYM_A, JUDO, REST_A("dc"), OPT_RUN("dj", "Ritme de mitja", "3 × 8' ritme cursa", "Escalfa 10', fes 3 trams de 8' a ritme de mitja amb 2' suau entre trams."), v(GYM_B, { hint: "Una mica menys de cames si dissabte vols arribar fresc." }),
+      note: "La sortida llarga acaba amb 15–20 minuts a ritme de cursa. Un dissabte de cada dos, fes-la amb 3 trams de 8' a ritme de mitja. Si fas la mitja de Barcelona (14 de febrer), aquesta setmana fes-la com a entrenament.",
+      completa: [ GYM_A, JUDO, REST_A("dc"), REST_A("dj"), v(GYM_B, { hint: "Una mica menys de cames si dissabte vols arribar fresc." }),
         { id: "ds", title: "Sortida llarga + ritme", type: "RUN", hint: "Dissabte al matí.", blocks: [{ items: [ run("llarga-ds", "Llarga amb final a ritme de cursa", "1 h 20 – 1 h 40", "Últims 15–20' a ritme de mitja.", { priority: true }) ] }] },
         REST_A("dg") ], minima: null },
     { id: "afin", short: "Afinament", start: "2027-02-15", end: "2027-02-28", color: "#c2410c",
@@ -714,7 +718,7 @@ function applyAlbert() {
       focus: "Arribar fresc a la mitja.",
       note: "Setmana 1: gimnàs lleuger i llarga d'1 h. Setmana de cursa: gimnàs només dilluns i lleuger, i dissabte 30' suaus amb 4 acceleracions.",
       completa: [ v(GYM_A, { title: "Fullbody lleuger", hint: "2 sèries per exercici, sense apurar." }), v(JUDO, { hint: "Suau, sense combats forts la setmana de la cursa." }), REST_A("dc"),
-        OPT_RUN("dj", "Rodatge amb canvis", "30 min + 4 × 1'", "Cames àgils."), REST_A("dv", "Descans. La setmana 1 pots fer el Fullbody B lleuger."),
+        REST_A("dj"), REST_A("dv", "Descans. La setmana 1 pots fer el Fullbody B lleuger."),
         { id: "ds", title: "Sortida curta", type: "RUN", blocks: [{ items: [ run("afin-ds", "Rodatge suau", "1 h → 30 min", "Setmana 1: 1 h. Dia abans de la cursa: 30' amb 4 acceleracions.", { priority: true }) ] }] },
         REST_A("dg") ], minima: null },
   ];
@@ -725,7 +729,7 @@ function applyAlbert() {
   ];
   RULES = [
     ["🏋️", "Al gimnàs, deixa't 1–2 reps a la recambra. Quan facis totes les reps de totes les sèries, puja el pes."],
-    ["🥋", "El judo compta com a sessió intensa. El dijous, si vas carregat, salta't el rodatge opcional."],
+    ["🥋", "El judo compta com a sessió intensa."],
     ["🏃", "La sortida del dissabte, a ritme de conversa. Cada setmana 5–10 minuts més, com a màxim."],
     ["🦵", "Divendres, si l'endemà fas la llarga, no apuris les cames."],
     ["😴", "Dormir bé compta tant com entrenar."],
@@ -784,8 +788,16 @@ const SUNDAY_MAP = [0, 1, 2, 3, 4, 6, 5];
 const SUNDAY_MAP_ESPEC = [4, 0, 1, 2, 3, 6, 5];
 function longSunday() { return lsGet('rh_longsun', '1') === '1'; }
 function longSundayFrom() { return lsGet('rh_longsun_from', '2026-12-07'); }
-function sundayModeFor(p) { return PLAN.sundayToggle && longSunday() && p.id !== 'afin' && iso(mondayOf()) >= longSundayFrom(); }
+function sundayModeFor(p) { return !getWeekMap() && PLAN.sundayToggle && longSunday() && p.id !== 'afin' && iso(mondayOf()) >= longSundayFrom(); }
+// ---- Setmana personalitzada (quina sessió va cada dia) ----
+function getWeekMap() { try { const m = JSON.parse(lsGet('rh_week', 'null')); return Array.isArray(m) && m.length === 7 ? m : null; } catch { return null; } }
 function sessionAt(p, idx) {
+  const wk = getWeekMap();
+  if (wk) {
+    const id = wk[idx];
+    if (id === 'rest') return { id: DAY_IDS[idx], title: 'Descans', type: 'REST', blocks: [], hint: 'Dia de descans.' };
+    return planFor(p).find(d => d.id === id) || null;
+  }
   const src = sundayModeFor(p) ? (p.id === 'espec' ? SUNDAY_MAP_ESPEC : SUNDAY_MAP)[idx] : idx;
   const s = planFor(p).find(d => d.id === DAY_IDS[src]) || null;
   if (s && sundayModeFor(p) && idx === 5 && s.type !== 'REST') {
@@ -794,6 +806,14 @@ function sessionAt(p, idx) {
   }
   return s;
 }
+function setWeekDay(i, val) {
+  const p = weekPhase();
+  const wk = getWeekMap() || DAY_IDS.map((id, k) => { const s = sessionAt(p, k); return s && s.type !== 'REST' ? s.id : 'rest'; });
+  wk[i] = val; lsSet('rh_week', JSON.stringify(wk));
+  renderAll(); const d = document.getElementById('weekEd'); if (d) d.open = true;
+  toast('Setmana actualitzada');
+}
+function resetWeek() { lsDel('rh_week'); renderAll(); toast('Setmana del pla restaurada'); }
 function setLongSunday(on) {
   lsSet('rh_longsun', on ? '1' : '0');
   lsSet('rh_longsun_from', iso(mondayOf(0)));
@@ -1093,7 +1113,22 @@ function renderInfo() {
         <p style="margin-top:8px;font-size:12px;color:#999">% de la FC de llindar: la mitjana dels últims 20' d'un test de 30' a tope en pujada.</p>
       </div>
     </details>
-    ${PLAN.sundayToggle ? `<details>
+    <details id="weekEd">
+      <summary>🗓️ Organitza la setmana</summary>
+      <div class="dbody">
+        <p>Tria quina sessió fas cada dia. S'aplica a totes les fases.</p>
+        ${(() => {
+          const wk = getWeekMap() || DAY_IDS.map((id, i) => { const s = sessionAt(p, i); return s && s.type !== 'REST' ? s.id : 'rest'; });
+          const opts = p.completa.filter(d => d.type !== 'REST');
+          return DAY_LONG.map((dn, i) => `<div class="wkrow"><span>${dn}</span><select onchange="setWeekDay(${i}, this.value)">
+            <option value="rest"${wk[i] === 'rest' ? ' selected' : ''}>😴 Descans</option>
+            ${opts.map(d => `<option value="${d.id}"${wk[i] === d.id ? ' selected' : ''}>${T[d.type].icon} ${d.title}</option>`).join('')}
+          </select></div>`).join('');
+        })()}
+        ${getWeekMap() ? `<button class="editev" onclick="resetWeek()">Torna a la setmana del pla</button>` : ''}
+      </div>
+    </details>
+    ${PLAN.sundayToggle && !getWeekMap() ? `<details>
       <summary>⚙️ Ajustos de la setmana</summary>
       <div class="dbody">
         <label class="tgl">
