@@ -406,6 +406,8 @@
 
   .movebtn { background: #eef2ff; color: #3730a3; font-weight: 700; }
 
+  .sstag { display: inline-block; margin-left: 6px; font-family: 'DM Mono', monospace; font-size: 9.5px; font-weight: 500; color: #b45309; background: #fff7e8; border-radius: 4px; padding: 1px 5px; vertical-align: 2px; }
+
   .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; font-size: 12px; padding: 9px 18px; border-radius: 20px; opacity: 0; transition: all 0.2s; pointer-events: none; white-space: nowrap; z-index: 500; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -415,7 +417,7 @@
 <header>
   <div class="race">
     <div>
-      <div class="race-name">Rialp Matxicots · Trail 60K</div>
+      <div class="race-name" id="raceName">Rialp Matxicots · Trail 60K</div>
       <div class="race-days" id="raceDays"></div>
     </div>
     <div class="pills" id="pills"></div>
@@ -445,10 +447,31 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const RACE_DATE = '2027-09-18';
+// ---------- Pla actiu (?pla=albert) ----------
+const PLAN_ID = (() => {
+  let id = null;
+  try { id = new URLSearchParams(location.search).get('pla'); } catch {}
+  try {
+    if (id) localStorage.setItem('rh_active_plan', id.toLowerCase());
+    else id = localStorage.getItem('rh_active_plan');
+  } catch {}
+  id = (id || 'francesc').toLowerCase();
+  return ['francesc', 'albert'].includes(id) ? id : 'francesc';
+})();
+const KPFX = PLAN_ID === 'francesc' ? '' : PLAN_ID + ':';
+const PLAN = { id: PLAN_ID, raceName: 'Rialp Matxicots · Trail 60K', title: 'Pla Híbrid — Matxicots 60K', counters: true, sundayToggle: true, seeds: true,
+  monthKm: { base: 100, constr: 130, espec: 160, afin: 80 }, noDplus: false, longTiers: null };
+// Recorre les claus del pla actiu (sense el prefix)
+function planKeys() {
+  const out = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k) continue;
+    if (KPFX) { if (k.startsWith(KPFX)) out.push(k.slice(KPFX.length)); } else if (!k.includes(':')) out.push(k); } } catch {}
+  return out;
+}
+let RACE_DATE = '2027-09-18';
 
 // ---------- Tipus de sessió ----------
-const T = {
+let T = {
   GYM:  { name:"Força",        icon:"🏋️", color:"var(--gym)", bg:"var(--gym-bg)" },
   MIX:  { name:"Força + cardio", icon:"🏋️", color:"var(--gym)", bg:"var(--gym-bg)" },
   RUN:  { name:"Running",      icon:"🏃", color:"var(--run)", bg:"var(--run-bg)" },
@@ -498,7 +521,7 @@ const SUPERIOR = { id:"dc", title:"Tren superior", type:"GYM",
 const REST = (id, hint="Descansa o camina amb el gos. El descans també és entrenament.") => ({ id, title:"Descans", type:"REST", blocks:[], hint });
 
 // ---------- Fases ----------
-const PHASES = [
+let PHASES = [
   {
     id:"base", short:"Base", start:"2026-12-07", end:"2027-02-28", color:"#3d8b3d",
     hours:"4–6 h", dplus:"500–1.200 m+", long:"2–3 h",
@@ -620,7 +643,7 @@ const PHASES = [
   },
 ];
 
-const RULES = [
+let RULES = [
   ["🫀","80/20: el 80% del temps en Z1–Z2. La intensitat, sobretot en pujada."],
   ["📈","Volum setmanal +10% com a màxim. Compta hores i metres positius."],
   ["🔄","Cada 4a setmana, descàrrega: −30–40% de volum."],
@@ -644,6 +667,73 @@ const COUNTERS = [
   { id:"beure", label:"Sense beure", icon:"🥤" },
 ];
 const MILESTONES = [1, 3, 7, 14, 21, 30, 60, 90, 120, 180, 270, 365, 500, 730, 1000];
+// ---------- Pla de l'Albert Ollé ----------
+function applyAlbert() {
+  T.JUDO = { name: "Judo", icon: "🥋", color: "#7c3aed", bg: "#f3f0ff" };
+  const AX = {
+    squat:   v(EX.squat, { note: "Baixada controlada, esquena neutra. Deixa't 1–2 reps a la recambra." }),
+    deadlift:{ id: "pes-mort", name: "Pes mort", sets: "3", reps: "6–8", rest: '90"', note: "Barra a prop de les cames, esquena neutra, empeny el terra.", priority: true, log: true },
+    lunges:  { id: "zancades", name: "Zancades amb manuelles", sets: "3", reps: "10/cama", rest: '75"', note: "Passa llarga, genoll del darrere cap a terra. Tronc dret.", log: true },
+    press:   v(EX.press, { note: "Banc a 30°. Baixada controlada fins al pit." }),
+    pull:    v(EX.pullup, { name: "Jalon o dominades", note: "Omòplats avall i enrere. Si fas dominades, apunta les reps." }),
+    biceps:  { ...EXTRA_EX.curl, rest: '0"', ss: "bt", note: "Superserie amb tríceps: fes una sèrie de bíceps i, sense descans, una de tríceps." },
+    triceps: { ...EXTRA_EX.triceps, rest: '75"', ss: "bt", note: "Superserie amb bíceps. Descansa després de fer les dues." },
+    military:{ ...EXTRA_EX.military },
+  };
+  const GYM_A = { id: "dl", title: "Fullbody A", type: "GYM", hint: "40 minuts. Dos de cames, empènyer, estirar i braços.", blocks: [
+    { label: "Cames", items: [ v(WARM_GYM, { reps: "5 min" }), v(AX.squat, { sets: "3", reps: "8", rest: '90"' }), AX.deadlift ] },
+    { label: "Tren superior", items: [ v(AX.press, { rest: '75"' }), v(AX.pull, { sets: "3", rest: '75"' }), v(AX.biceps, { sets: "2" }), v(AX.triceps, { sets: "2" }), v(AX.military, { sets: "2", rest: '60"' }) ] } ] };
+  const GYM_B = { id: "dv", title: "Fullbody B", type: "GYM", hint: "1 hora. Més volum que dilluns.", blocks: [
+    { label: "Cames", items: [ WARM_GYM, v(AX.squat, { sets: "4", reps: "8", rest: '2\'' }), AX.lunges ] },
+    { label: "Tren superior", items: [ v(AX.press, { sets: "4" }), v(AX.pull, { sets: "4" }), v(AX.biceps, { sets: "3" }), v(AX.triceps, { sets: "3" }), v(AX.military, { sets: "3" }) ] } ] };
+  const JUDO = { id: "dm", title: "Judo", type: "JUDO", hint: "Compta com a sessió intensa.", blocks: [{ items: [ run("judo", "Entrenament de judo", "90 min", "Si l'endemà notes les cames molt carregades, el rodatge opcional del dijous, salta-te'l.") ] }] };
+  const REST_A = (id, hint) => ({ id, title: "Descans", type: "REST", blocks: [], hint: hint || "Descansa. Si vols, camina una estona." });
+  const OPT_RUN = (id, title, reps, note) => ({ id, title, type: "RUN", hint: "Opcional: només si tens temps i ganes. Ajuda per a la mitja.", blocks: [{ label: "Opcional", items: [ run(id + "-opc", title, reps, note) ] }] });
+
+  PHASES = [
+    { id: "base", short: "Base", start: "2026-12-21", end: "2027-01-17", color: "#3d8b3d",
+      hours: "2,5–3,5 h", dplus: "—", long: "1 h – 1 h 15",
+      focus: "Força al gimnàs, judo i una sortida suau cada dissabte que es va allargant.",
+      note: "Cada dissabte, 5–10 minuts més que l'anterior. Ritme de conversa.",
+      completa: [ GYM_A, JUDO, REST_A("dc"), OPT_RUN("dj", "Rodatge suau", "30 min", "Ritme molt còmode."), GYM_B,
+        { id: "ds", title: "Sortida llarga suau", type: "RUN", hint: "Dissabte al matí.", blocks: [{ items: [ run("llarga-ds", "Rodatge llarg Z2", "1 h – 1 h 15", "Pots parlar en frases. Cada setmana una mica més.", { priority: true }) ] }] },
+        REST_A("dg") ], minima: null },
+    { id: "espec", short: "Específic", start: "2027-01-18", end: "2027-02-14", color: "#2563eb",
+      hours: "3–4 h", dplus: "—", long: "1 h 20 – 1 h 40",
+      focus: "Allargar la sortida del dissabte i acostumar-se al ritme de mitja.",
+      note: "La sortida llarga acaba amb 15–20 minuts a ritme de cursa. Si fas la mitja de Barcelona (14 de febrer), aquesta setmana fes-la com a entrenament.",
+      completa: [ GYM_A, JUDO, REST_A("dc"), OPT_RUN("dj", "Ritme de mitja", "3 × 8' ritme cursa", "Escalfa 10', fes 3 trams de 8' a ritme de mitja amb 2' suau entre trams."), v(GYM_B, { hint: "Una mica menys de cames si dissabte vols arribar fresc." }),
+        { id: "ds", title: "Sortida llarga + ritme", type: "RUN", hint: "Dissabte al matí.", blocks: [{ items: [ run("llarga-ds", "Llarga amb final a ritme de cursa", "1 h 20 – 1 h 40", "Últims 15–20' a ritme de mitja.", { priority: true }) ] }] },
+        REST_A("dg") ], minima: null },
+    { id: "afin", short: "Afinament", start: "2027-02-15", end: "2027-02-28", color: "#c2410c",
+      hours: "−30/−50%", dplus: "—", long: "1 h → 40 min",
+      focus: "Arribar fresc a la mitja.",
+      note: "Setmana 1: gimnàs lleuger i llarga d'1 h. Setmana de cursa: gimnàs només dilluns i lleuger, i dissabte 30' suaus amb 4 acceleracions.",
+      completa: [ v(GYM_A, { title: "Fullbody lleuger", hint: "2 sèries per exercici, sense apurar." }), v(JUDO, { hint: "Suau, sense combats forts la setmana de la cursa." }), REST_A("dc"),
+        OPT_RUN("dj", "Rodatge amb canvis", "30 min + 4 × 1'", "Cames àgils."), REST_A("dv", "Descans. La setmana 1 pots fer el Fullbody B lleuger."),
+        { id: "ds", title: "Sortida curta", type: "RUN", blocks: [{ items: [ run("afin-ds", "Rodatge suau", "1 h → 30 min", "Setmana 1: 1 h. Dia abans de la cursa: 30' amb 4 acceleracions.", { priority: true }) ] }] },
+        REST_A("dg") ], minima: null },
+  ];
+  RACE_DATE = "2027-02-28";
+  EVENT_SEED = [
+    { id: "mitja-cambrils", name: "Mitja de Cambrils", date: "2027-02-28", km: 21.1, dplus: null, prio: "A", note: "Per confirmar si és aquesta o la de Barcelona." },
+    { id: "mitja-bcn", name: "Mitja de Barcelona (per confirmar)", date: "2027-02-14", km: 21.1, dplus: null, prio: "B", note: "Si fas aquesta en lloc de Cambrils, canvia-la a prioritat A i esborra la de Cambrils." },
+  ];
+  RULES = [
+    ["🏋️", "Al gimnàs, deixa't 1–2 reps a la recambra. Quan facis totes les reps de totes les sèries, puja el pes."],
+    ["🥋", "El judo compta com a sessió intensa. El dijous, si vas carregat, salta't el rodatge opcional."],
+    ["🏃", "La sortida del dissabte, a ritme de conversa. Cada setmana 5–10 minuts més, com a màxim."],
+    ["🦵", "Divendres, si l'endemà fas la llarga, no apuris les cames."],
+    ["😴", "Dormir bé compta tant com entrenar."],
+  ];
+  PLAN.raceName = "Mitja marató · 21,1 km";
+  PLAN.title = "Pla Híbrid — Albert";
+  PLAN.counters = false; PLAN.sundayToggle = false; PLAN.seeds = false;
+  PLAN.monthKm = { base: 40, espec: 55, afin: 45 };
+  PLAN.noDplus = true;
+  PLAN.longTiers = [1, 1.25, 1.5, 1.75, 2];
+}
+
 
 const DAY_IDS = ['dl','dm','dc','dj','dv','ds','dg'];
 const DAY_SHORT = ['Dl','Dm','Dc','Dj','Dv','Ds','Dg'];
@@ -651,9 +741,9 @@ const DAY_LONG = ['Dilluns','Dimarts','Dimecres','Dijous','Divendres','Dissabte'
 
 // ---------- Utilitats ----------
 const DAY_MS = 86400000;
-function lsGet(k, def) { try { const x = localStorage.getItem(k); return x === null ? def : x; } catch { return def; } }
-function lsSet(k, val) { try { localStorage.setItem(k, val); } catch {} }
-function lsDel(k) { try { localStorage.removeItem(k); } catch {} }
+function lsGet(k, def) { try { const x = localStorage.getItem(KPFX + k); return x === null ? def : x; } catch { return def; } }
+function lsSet(k, val) { try { localStorage.setItem(KPFX + k, val); } catch {} }
+function lsDel(k) { try { localStorage.removeItem(KPFX + k); } catch {} }
 function d0(iso) { const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d); }
 function today() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
 function iso(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
@@ -690,7 +780,7 @@ const SUNDAY_MAP = [0, 1, 2, 3, 4, 6, 5];
 const SUNDAY_MAP_ESPEC = [4, 0, 1, 2, 3, 6, 5];
 function longSunday() { return lsGet('rh_longsun', '1') === '1'; }
 function longSundayFrom() { return lsGet('rh_longsun_from', '2026-12-07'); }
-function sundayModeFor(p) { return longSunday() && p.id !== 'afin' && iso(mondayOf()) >= longSundayFrom(); }
+function sundayModeFor(p) { return PLAN.sundayToggle && longSunday() && p.id !== 'afin' && iso(mondayOf()) >= longSundayFrom(); }
 function sessionAt(p, idx) {
   const src = sundayModeFor(p) ? (p.id === 'espec' ? SUNDAY_MAP_ESPEC : SUNDAY_MAP)[idx] : idx;
   const s = planFor(p).find(d => d.id === DAY_IDS[src]) || null;
@@ -716,7 +806,7 @@ const PRIO = {
   B: { name:"Cursa de preparació",  short:"B", color:"#7c3aed" },
   C: { name:"Sortida o entrenament", short:"C", color:"#0d9488" },
 };
-const EVENT_SEED = [
+let EVENT_SEED = [
   { id:"crematorrons", name:"Crematorrons", date:"2026-12-27", km:34, dplus:null, prio:"B", note:"Del Pla fins a la Mora, bastant planera. Fes-la en Z2, com una sortida llarga: és la llarga de la setmana." },
   { id:"matxicots", name:"Rialp Matxicots · Trail 60K", date:"2027-09-18", km:60, dplus:5000, prio:"A", note:"L'objectiu de l'any." },
 ];
@@ -733,9 +823,18 @@ const isBig = e => e.prio === 'A' || (e.km || 0) >= 20 || (e.dplus || 0) >= 1000
 
 // Aplica els objectius al pla: el dia de l'objectiu, el dia abans, el dia després,
 // la llarga de la setmana i la setmana prèvia a un objectiu A.
+function customKeyFor(p, s) { return `rh_custom_${p.id}_${(mode === 'minima' && p.minima) ? 'm' : 'c'}_${s.id}`; }
+function applyCustom(p, s) {
+  if (!s || s.type === 'REST') return s;
+  const key = customKeyFor(p, s);
+  let c = null; try { c = JSON.parse(lsGet(key, 'null')); } catch {}
+  if (!c || !c.items || !c.items.length) return { ...s, customKey: key };
+  return { ...s, customKey: key, custom: true,
+    blocks: [{ label: 'Personalitzada', items: c.items.map(x => ({ note: '', log: true, ...x })) }].concat(s.blocks.filter(b => (b.label || '').startsWith('Opcional'))) };
+}
 function effectiveSessionRaw(idx) {
   const p = weekPhase();
-  const base = sessionAt(p, idx);
+  const base = applyCustom(p, sessionAt(p, idx));
   const dIso = dateOfIdx(idx), dt = d0(dIso);
   const evs = getEvents();
   const diff = e => Math.round((d0(e.date) - dt) / DAY_MS);
@@ -790,7 +889,8 @@ function renderHeader() {
   const weightPill = bw.length
     ? `<button class="pill" onclick="openWeight()">⚖️ <b>${kg(bw[bw.length-1].kg)}</b> kg</button>`
     : `<button class="pill empty" onclick="openWeight()">⚖️ Pes</button>`;
-  document.getElementById('pills').innerHTML = COUNTERS.map(c => {
+  document.getElementById('raceName').textContent = PLAN.raceName;
+  document.getElementById('pills').innerHTML = (PLAN.counters ? COUNTERS : []).map(c => {
     const start = lsGet('rh_c_' + c.id, null);
     if (!start) return `<button class="pill empty" onclick="openSheet('${c.id}')">${c.icon} ${c.label}</button>`;
     const n = counterDays(start);
@@ -929,6 +1029,7 @@ function renderSession() {
     </div>
     <div class="list">${rows}</div>
     ${s.ev ? `<button class="editev" onclick="openCalendar('${s.ev.date}')">Edita l'objectiu</button>` : ''}
+    ${s.customKey && items.some(x => x.sets !== '—') ? `<button class="editev" onclick="openCustom()">✏️ ${s.custom ? 'Edita la sessió personalitzada' : 'Personalitza aquesta sessió'}</button>` : ''}
     ${s.movedFrom || getMoves()[dIso] ? `<button class="editev" onclick="undoMove('${dIso}')">Desfés el canvi de dia</button>`
       : (!s.ev && !isToday && Math.abs(daysTo(dIso)) <= 6 ? `<button class="editev movebtn" onclick="moveSessionTo('${dIso}', '${iso(today())}')">↪ Fes aquesta sessió avui</button>` : '')}` + freeBlockHTML(dIso);
 }
@@ -949,7 +1050,7 @@ function rowHTML(ex, color) {
     <div class="row${on ? ' done' : ''}${open ? ' open' : ''}" onclick="toggleRow('${ex.id}')">
       <button class="check${on ? ' on' : ''}" style="${on ? `background:${color};border-color:${color}` : ''}" onclick="event.stopPropagation();toggleDone('${ex.id}')" aria-label="Fet">✓</button>
       <div class="row-main">
-        <div class="row-name">${ex.name}${ex.priority ? '<span class="star">★</span>' : ''}</div>
+        <div class="row-name">${ex.name}${ex.priority ? '<span class="star">★</span>' : ''}${ex.ss ? '<span class="sstag">superserie</span>' : ''}</div>
         <div class="row-spec">${specOf(ex)}${log.length ? ` · <span style="color:#444">${log[0].value}</span>` : ''}</div>
       </div>
       <span class="chev">›</span>
@@ -988,7 +1089,7 @@ function renderInfo() {
         <p style="margin-top:8px;font-size:12px;color:#999">% de la FC de llindar: la mitjana dels últims 20' d'un test de 30' a tope en pujada.</p>
       </div>
     </details>
-    <details>
+    ${PLAN.sundayToggle ? `<details>
       <summary>⚙️ Ajustos de la setmana</summary>
       <div class="dbody">
         <label class="tgl">
@@ -996,7 +1097,7 @@ function renderInfo() {
           <span><b>Sortida llarga en diumenge</b><br>Dl força A · Dm running · Dc superior o descans · Dj força B · Dv descans · Ds suau (al matí d'hora) · Dg llarga. A l'estiu (fase específica) el dilluns passa a descans i la força va a dimarts i divendres. No s'aplica a l'afinament, perquè la cursa és en dissabte.</span>
         </label>
       </div>
-    </details>
+    </details>` : ''}
     <details>
       <summary>⭐ Regles d'or</summary>
       <div class="dbody">${RULES.map(r => `<div class="rule"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>
@@ -1319,6 +1420,18 @@ function woSetDone() {
   } else WO.lastEx = null;
   const total = woTotal(ex);
   const rest = parseRest(ex.rest);
+  // Superseries: alterna amb l'exercici parella
+  if (ex.ss) {
+    const pj = WO.items.findIndex((x, k) => k !== WO.i && x.ss === ex.ss && woSt(x.id) !== 'done');
+    if (pj >= 0) {
+      WO.setProg = WO.setProg || {};
+      if (WO.set >= total) woFinishExercise(total); else WO.setProg[ex.id] = WO.set + 1;
+      const partner = WO.items[pj];
+      WO.i = pj; WO.set = WO.setProg[partner.id] || 1;
+      if (rest) return woStartRest(rest, `Següent: ${partner.name} · sèrie ${WO.set} de ${woTotal(partner)}`);
+      WO.phase = 'work'; return renderWO();
+    }
+  }
   if (WO.set < total) {
     WO.set++;
     if (rest) return woStartRest(rest, `Següent: sèrie ${WO.set} de ${total} · ${ex.name}`);
@@ -1482,7 +1595,7 @@ function renderWO() {
   if (tgt !== null && prevReps.length && prevReps[prevReps.length - 1] >= tgt) WO.cur = tgt;
   el.innerHTML = top + `
     <div class="wo-body">
-      <div class="wo-label">Exercici ${WO.i + 1} de ${n}</div>
+      <div class="wo-label">Exercici ${WO.i + 1} de ${n}${ex.ss ? ' · <span style="color:#f59e0b">Superserie</span>' : ''}</div>
       <h2 class="wo-h">${ex.name}</h2>
       ${gym && total !== planned ? `<div class="wo-mod">Sèries ajustades: ${total} de ${planned} previstes</div>` : ''}
       ${gym ? `<div class="wo-dots">${Array.from({ length: total }, (_, k) => `<span class="${k < WO.set - 1 ? 'ok' : k === WO.set - 1 ? 'now' : ''}" style="${k <= WO.set - 1 ? `background:${WO.color}` : ''}"></span>`).join('')}</div>` : ''}
@@ -1517,8 +1630,8 @@ function renderWO() {
 // ---------- Còpia de seguretat ----------
 function appKeys() {
   const out = [];
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && (k.startsWith('w_') || k.startsWith('rh_'))) out.push(k); } } catch {}
-  return out.filter(k => k !== 'rh_lastbackup');
+  planKeys().forEach(k => { if (k.startsWith('w_') || k.startsWith('rh_')) out.push(k); });
+  return out.filter(k => k !== 'rh_lastbackup' && k !== 'rh_active_plan');
 }
 function daysSinceBackup() { const d = lsGet('rh_lastbackup', null); return d ? Math.round((today() - d0(d)) / DAY_MS) : null; }
 
@@ -1653,13 +1766,10 @@ function sessionForDate(dIso) {
 }
 function trainingDays() {
   const map = {};
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      const m = k && k.match(/^rh_done_(\d{4}-\d{2}-\d{2})_(.+)$/);
-      if (m) (map[m[1]] = map[m[1]] || []).push(m[2]);
-    }
-  } catch {}
+  planKeys().forEach(k => {
+    const m = k.match(/^rh_done_(\d{4}-\d{2}-\d{2})_(.+)$/);
+    if (m) (map[m[1]] = map[m[1]] || []).push(m[2]);
+  });
   getActs().forEach(a => { const l = (map[a.date] = map[a.date] || []); if (!l.includes('act:' + a.id)) l.push('act:' + a.id); });
   return map;
 }
@@ -1684,12 +1794,7 @@ function parseKg(v) {
 }
 function loggedExercises() {
   const out = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith('w_')) { const id = k.slice(2), log = getLog(id); if (log.length) out.push({ id, log }); }
-    }
-  } catch {}
+  planKeys().forEach(k => { if (k.startsWith('w_')) { const id = k.slice(2), log = getLog(id); if (log.length) out.push({ id, log }); } });
   return out.sort((a, b) => a.log[0].date < b.log[0].date ? 1 : -1);
 }
 
@@ -1860,7 +1965,9 @@ const FREE_TEMPLATES = [
   { name:"Core", items:[EX.deadbug, EX.pallof, EX.sidePlank, EX.farmer] },
 ];
 function freeLibrary() {
-  const all = Object.values(EXTRA_EX).concat(Object.values(EX).filter(e => e.sets !== '—'));
+  const fromPlan = [];
+  PHASES.forEach(p => [p.completa, p.minima || []].forEach(pl => pl.forEach(d => d.blocks.forEach(bl => bl.items.forEach(it => { if (it.sets !== '—') fromPlan.push(it); })))));
+  const all = fromPlan.concat(Object.values(EXTRA_EX), Object.values(EX).filter(e => e.sets !== '—'));
   const seen = new Set(); return all.filter(e => !seen.has(e.id) && seen.add(e.id)).sort((a, b) => a.name.localeCompare(b.name, 'ca'));
 }
 function attr(x) { return String(x ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
@@ -1888,8 +1995,18 @@ function freeBlockHTML(dIso) {
     <button class="editev" onclick="openFree()">Edita la sessió lliure</button>`;
 }
 
-let freeDraft = null, freeArmed = false;
+let freeDraft = null, freeArmed = false, edMode = 'free', edKey = null;
+function openCustom() {
+  const s = effectiveSession(selIdx); if (!s || !s.customKey) return;
+  edMode = 'custom'; edKey = s.customKey;
+  freeDraft = { title: s.title, items: allItems(s).map(x => ({ id: x.id, name: x.name, sets: x.sets, reps: x.reps, rest: x.rest, note: x.note || '', ...(x.ss ? { ss: x.ss } : {}), ...(x.priority ? { priority: true } : {}) })) };
+  freeArmed = false; sheetId = '__free';
+  renderFree();
+  document.getElementById('sheet').classList.add('show', 'tall');
+  document.getElementById('sheetBg').classList.add('show');
+}
 function openFree() {
+  edMode = 'free'; edKey = null;
   const dIso = dateOfIdx(selIdx);
   const f = getFree(dIso);
   freeDraft = f ? JSON.parse(JSON.stringify(f)) : { title: 'Sessió lliure', items: [] };
@@ -1921,31 +2038,38 @@ function freeAddCustom() {
   if (!freeDraft.items.some(x => x.id === id)) freeDraft.items.push({ id, name, sets: '3', reps: '10', rest: '60"', note: '' });
   renderFree();
 }
+function freeUp(i) { freeSync(); const a = freeDraft.items; [a[i - 1], a[i]] = [a[i], a[i - 1]]; renderFree(); }
 function freeRemove(i) { freeSync(); freeDraft.items.splice(i, 1); renderFree(); }
 function freeSave() {
   freeSync();
+  if (edMode === 'custom') {
+    if (freeDraft.items.length) lsSet(edKey, JSON.stringify({ items: freeDraft.items })); else lsDel(edKey);
+    closeSheet(); renderAll(); toast('Sessió personalitzada'); return;
+  }
   const dIso = dateOfIdx(selIdx);
   if (!freeDraft.items.length) { lsDel('rh_free_' + dIso); } else lsSet('rh_free_' + dIso, JSON.stringify(freeDraft));
   closeSheet(); renderWeek(); renderSession(); toast('Sessió lliure desada');
 }
 function freeDelete() {
   if (!freeArmed) { freeArmed = true; renderFree(); setTimeout(() => { if (freeArmed && sheetId === '__free') { freeArmed = false; renderFree(); } }, 3000); return; }
+  if (edMode === 'custom') { lsDel(edKey); closeSheet(); renderAll(); toast('Sessió original restaurada'); return; }
   lsDel('rh_free_' + dateOfIdx(selIdx)); closeSheet(); renderWeek(); renderSession(); toast('Sessió lliure esborrada');
 }
 function renderFree() {
   const lib = freeLibrary();
-  const exists = !!getFree(dateOfIdx(selIdx));
+  const custom = edMode === 'custom';
+  const exists = custom ? !!lsGet(edKey, null) : !!getFree(dateOfIdx(selIdx));
   document.getElementById('sheet').innerHTML = `
-    <h3>💪 Sessió lliure</h3>
-    <div class="meta">${DAY_LONG[selIdx]} ${d0(dateOfIdx(selIdx)).getDate()} · fora del pla</div>
-    <label>Nom</label>
+    <h3>${custom ? '✏️ Personalitza: ' + freeDraft.title : '💪 Sessió lliure'}</h3>
+    <div class="meta">${custom ? "Canvia, treu o afegeix exercicis. S'aplica a totes les setmanes d'aquesta fase." : `${DAY_LONG[selIdx]} ${d0(dateOfIdx(selIdx)).getDate()} · fora del pla`}</div>
+    ${custom ? '' : `<label>Nom</label>
     <input id="frTitle" class="frin" type="text" value="${(freeDraft.title || '').replace(/"/g, '&quot;')}">
     <label>Plantilles</label>
-    <div class="frtpl">${FREE_TEMPLATES.map((t, i) => `<button onclick="freeTemplate(${i})">${t.name}</button>`).join('')}</div>
+    <div class="frtpl">${FREE_TEMPLATES.map((t, i) => `<button onclick="freeTemplate(${i})">${t.name}</button>`).join('')}</div>`}
     <label>Exercicis</label>
     <div class="frlist">${freeDraft.items.length ? freeDraft.items.map((x, i) => `
       <div class="fritem">
-        <div class="frname">${x.name}<button onclick="freeRemove(${i})" aria-label="Treu">×</button></div>
+        <div class="frname"><span>${x.name}${x.ss ? ' <span class="sstag">superserie</span>' : ''}</span><span>${i ? `<button onclick="freeUp(${i})" aria-label="Puja">↑</button>` : ''}<button onclick="freeRemove(${i})" aria-label="Treu">×</button></span></div>
         <div class="frfields">
           <span><input id="fr-sets-${i}" value="${attr(x.sets)}" inputmode="numeric"><small>sèries</small></span>
           <span><input id="fr-reps-${i}" value="${attr(x.reps)}"><small>reps</small></span>
@@ -1964,7 +2088,7 @@ function renderFree() {
     </div>
     <div class="whint">Descans en segons ("60\\"") o minuts ("2'"). El temporitzador del mode entrenament el fa servir.</div>
     <div class="btns">
-      ${exists ? `<button class="b-sec${freeArmed ? ' armed' : ''}" onclick="freeDelete()">${freeArmed ? 'Segur?' : 'Esborra'}</button>` : `<button class="b-sec" onclick="closeSheet()">Cancel·la</button>`}
+      ${exists ? `<button class="b-sec${freeArmed ? ' armed' : ''}" onclick="freeDelete()">${freeArmed ? 'Segur?' : (custom ? "Restaura l'original" : 'Esborra')}</button>` : `<button class="b-sec" onclick="closeSheet()">Cancel·la</button>`}
       <button class="b-main" onclick="freeSave()">Desa</button>
     </div>`;
 }
@@ -2076,7 +2200,7 @@ function volumeHTML() {
   return `<div class="vol" onclick="openAct()">
     <div class="vhead"><b>Volum de la setmana</b><span>${cur.n ? cur.n + (cur.n === 1 ? ' activitat' : ' activitats') : 'Puja les activitats de Strava'} ›</span></div>
     ${bar(cur.hours, hr, '⏱', fmtDur(cur.hours * 3600))}
-    ${bar(cur.dplus, dr, '⛰', cur.dplus.toLocaleString('ca-ES') + ' m+')}
+    ${PLAN.noDplus ? '' : bar(cur.dplus, dr, '⛰', cur.dplus.toLocaleString('ca-ES') + ' m+')}
     ${warn}
   </div>`;
 }
@@ -2271,7 +2395,7 @@ function weekRings(mon) {
   const t = weekTotals(mon), ss = weekSessions(mon);
   const hr = rangeOf(p.hours), dr = rangeOf(p.dplus);
   const rings = [{ k: 'Sessions', v: ss.done, goal: ss.planned, txt: `${ss.done}/${ss.planned}`, color: '#3d8b3d' }];
-  if (hr) rings.push({ k: 'Hores', v: t.hours, goal: hr[0], txt: `${String(Math.round(t.hours * 10) / 10).replace('.', ',')}/${hr[0]} h`, color: '#2563eb' });
+  if (hr) rings.push({ k: 'Hores', v: t.hours, goal: hr[0], txt: `${String(Math.round(t.hours * 10) / 10).replace('.', ',')}/${String(hr[0]).replace('.', ',')} h`, color: '#2563eb' });
   if (dr) rings.push({ k: 'Desnivell', v: t.dplus, goal: dr[0], txt: `${t.dplus}/${dr[0]} m`, color: '#d97706' });
   rings.forEach(r => r.pct = r.goal ? Math.min(1, r.v / r.goal) : 0);
   return { rings, complete: rings.every(r => r.goal > 0 && r.v >= r.goal) };
@@ -2320,8 +2444,8 @@ function monthDefaults(mk) {
   const daysIn = new Date(y, m, 0).getDate();
   const start = d0(PHASES[0].start);
   const frac = (start.getFullYear() === y && start.getMonth() === m - 1) ? (daysIn - start.getDate() + 1) / daysIn : 1;
-  const dplus = dr ? Math.max(500, Math.round((dr[0] + (dr[1] - dr[0]) * 0.25) * 4.3 * frac / 500) * 500) : 6000;
-  const km = { base: 100, constr: 130, espec: 160, afin: 80 }[p.id] || 100;
+  const dplus = PLAN.noDplus ? null : (dr ? Math.max(500, Math.round((dr[0] + (dr[1] - dr[0]) * 0.25) * 4.3 * frac / 500) * 500) : 6000);
+  const km = PLAN.monthKm[p.id] || 100;
   return { km, dplus };
 }
 function monthGoal(mk) { try { return { ...monthDefaults(mk), ...JSON.parse(lsGet('rh_month_' + mk, '{}')) }; } catch { return monthDefaults(mk); } }
@@ -2333,11 +2457,11 @@ const MONTHS_CAP = ['Gener','Febrer','Març','Abril','Maig','Juny','Juliol','Ago
 function monthHTML() {
   const mk = monthKey(today()), g = monthGoal(mk), t = monthTotals(mk);
   const bar = (v, goal, icon, txt) => `<div class="mrow"><span>${icon}</span><div class="mbar"><i style="width:${Math.min(100, v / goal * 100)}%"></i></div><span class="mv">${txt}</span></div>`;
-  const done = t.km >= g.km && t.dplus >= g.dplus;
+  const done = t.km >= g.km && (!g.dplus || t.dplus >= g.dplus);
   return `<button class="month${done ? ' full' : ''}" onclick="openMonth()">
     <div class="mhead"><b>${done ? '🏆 ' : ''}Repte de ${MONTHS_CAP[today().getMonth()].toLowerCase()}</b><span>${new Date(today().getFullYear(), today().getMonth() + 1, 0).getDate() - today().getDate()} dies · edita ›</span></div>
     ${bar(t.km, g.km, '🏃', `${fmtN(t.km)} / ${fmtN(g.km)} km`)}
-    ${bar(t.dplus, g.dplus, '⛰', `${fmtN(t.dplus)} / ${fmtN(g.dplus)} m+`)}
+    ${g.dplus ? bar(t.dplus, g.dplus, '⛰', `${fmtN(t.dplus)} / ${fmtN(g.dplus)} m+`) : ''}
   </button>`;
 }
 function openMonth() {
@@ -2386,7 +2510,7 @@ function statsAll() {
   const months = [];
   for (let d = new Date(2026, 11, 1); d <= today(); d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
     const mk = monthKey(d), g = monthGoal(mk), t = monthTotals(mk);
-    months.push({ mk, label: `${MONTHS_CAP[d.getMonth()]} ${d.getFullYear()}`, done: t.km >= g.km && t.dplus >= g.dplus, pct: Math.min(t.km / g.km, t.dplus / g.dplus) });
+    months.push({ mk, label: `${MONTHS_CAP[d.getMonth()]} ${d.getFullYear()}`, done: t.km >= g.km && (!g.dplus || t.dplus >= g.dplus), pct: Math.min(t.km / g.km, g.dplus ? t.dplus / g.dplus : 1) });
   }
   const evDone = getEvents().filter(e => daysTo(e.date) <= 0 && (days[e.date] || []).length).map(e => e.id);
   return { dplus, hours, longest, strength, bestStreak, actStreakBest, months, sessions: Object.keys(days).length, evDone };
@@ -2398,8 +2522,9 @@ function badgeDefs(st) {
     id: `${group}-${g}`, group, icon, name: (extra.names && extra.names[i]) || `${fmt(g)} ${unit}`, val, goal: g, fmt, unit,
   }));
   L.push({ id: 'first', group: 'Inici', icon: '🌱', name: 'Primer entrenament', val: st.sessions, goal: 1, fmt: fmtN, unit: 'dia' });
-  tier('Desnivell acumulat', '⛰️', [1000, 2500, 5000, 10000, 25000, 50000], st.dplus, 'm+', fmtN, { names: ['1.000 m+', '2.500 m+', '5.000 m+ · una Matxicots!', '10.000 m+', '25.000 m+', '50.000 m+ · més de 5 Everests'] });
-  tier('Sortida més llarga', '⏱️', [2, 3, 4, 5, 6, 8, 10], st.longest, 'h', x => String(Math.round(x * 10) / 10).replace('.', ','), { names: ['2 h seguides', '3 h seguides', '4 h seguides', '5 h seguides', '6 h seguides', '8 h seguides', '10 h · a punt per a la Matxicots'] });
+  if (!PLAN.noDplus) tier('Desnivell acumulat', '⛰️', [1000, 2500, 5000, 10000, 25000, 50000], st.dplus, 'm+', fmtN, { names: ['1.000 m+', '2.500 m+', '5.000 m+ · una Matxicots!', '10.000 m+', '25.000 m+', '50.000 m+ · més de 5 Everests'] });
+  if (PLAN.longTiers) tier('Sortida més llarga', '⏱️', PLAN.longTiers, st.longest, 'h', x => String(Math.round(x * 100) / 100).replace('.', ','), { names: PLAN.longTiers.map(h => h === 2 ? '2 h · més que una mitja!' : (Math.floor(h) + ' h' + (h % 1 ? ' ' + Math.round(h % 1 * 60) + "'" : '') + ' seguides')) });
+  else tier('Sortida més llarga', '⏱️', [2, 3, 4, 5, 6, 8, 10], st.longest, 'h', x => String(Math.round(x * 10) / 10).replace('.', ','), { names: ['2 h seguides', '3 h seguides', '4 h seguides', '5 h seguides', '6 h seguides', '8 h seguides', '10 h · a punt per a la Matxicots'] });
   tier('Hores totals', '🫀', [10, 25, 50, 100, 200], st.hours, 'h', fmtN);
   tier('Sessions de força', '🏋️', [5, 10, 25, 50, 75], st.strength, 'sessions', fmtN);
   tier('Ratxa d\'activitat', '🔥', [4, 8, 12, 26, 39], st.actStreakBest, 'setmanes', fmtN, { names: ['4 setmanes seguides', '8 setmanes seguides', '12 setmanes seguides', '26 setmanes · mig any!', '39 setmanes · fins a la Matxicots'] });
@@ -2617,9 +2742,12 @@ function resetCounter() {
   renderSheet(); renderHeader(); toast('Reiniciat. Comença de nou avui.');
 }
 
+if (PLAN_ID === 'albert') applyAlbert();
+document.title = PLAN.title;
+
 // Importació única: la sortida de Strava del 13/12/2026 que en Francesc va passar per xat
 (function seedOnce() {
-  if (lsGet('rh_seed_1213', null)) return;
+  if (!PLAN.seeds || lsGet('rh_seed_1213', null)) return;
   lsSet('rh_seed_1213', '1');
   if (getActs().some(x => x.date === '2026-12-13')) return;
   const a = { id: 'a-strava-1213', date: '2026-12-13', type: 'run', sec: 7891, km: 21.35, dplus: 426, rpe: null };
@@ -2627,7 +2755,7 @@ function resetCounter() {
   const arr = getActs(); arr.push(a); setActs(arr);
 })();
 (function seedTrencacims() {
-  if (lsGet('rh_seed_trenca', null)) return;
+  if (!PLAN.seeds || lsGet('rh_seed_trenca', null)) return;
   lsSet('rh_seed_trenca', '1');
   const evs = getEvents();
   if (evs.some(e => /trencacims/i.test(e.name))) return;
