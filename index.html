@@ -660,13 +660,15 @@ let RULES = [
   ["👶","Setmana dolenta? Fes la mínima. Saltar-se la llarga és el que fa perdre forma."],
 ];
 
-const ZONES = [
-  ["Z1","Molt fàcil, conversa lliure","< 80%"],
-  ["Z2","Còmode, frases senceres","80–89%"],
-  ["Z3","Fort però sostenible","90–95%"],
-  ["Z4","Llindar, paraules soltes","96–102%"],
-  ["Z5","Màxim","> 102%"],
+// Zones en pulsacions (FC màx. estimada ~197). S'afinaran amb el test de llindar.
+let ZONES = [
+  ["Z1","Molt fàcil, conversa lliure","< 140"],
+  ["Z2","Còmode, frases senceres","140–155"],
+  ["Z3","Fort però sostenible","155–167"],
+  ["Z4","Llindar, paraules soltes","167–177"],
+  ["Z5","Màxim","> 177"],
 ];
+let ZONES_NOTE = "Pulsacions estimades amb una FC màxima d'uns 197. Rodatges i llargues: mitjana de 145–150. En pujada, si passes de 155, camina. Al gener ho afinarem amb el test de llindar.";
 
 const COUNTERS = [
   { id:"fumar", label:"Sense fumar", icon:"🚭" },
@@ -732,6 +734,8 @@ function applyAlbert() {
     ["🦵", "Divendres, si l'endemà fas la llarga, no apuris les cames."],
     ["😴", "Dormir bé compta tant com entrenar."],
   ];
+  ZONES = [["Z1","Molt fàcil, conversa lliure","< 80%"],["Z2","Còmode, frases senceres","80–89%"],["Z3","Fort però sostenible","90–95%"],["Z4","Llindar, paraules soltes","96–102%"],["Z5","Màxim","> 102%"]];
+  ZONES_NOTE = "% de la FC de llindar: la mitjana dels últims 20' d'un test de 30' a tope.";
   PLAN.raceName = "Mitja marató · 21,1 km";
   PLAN.title = "Pla Híbrid — Albert";
   PLAN.counters = false; PLAN.sundayToggle = false; PLAN.seeds = false;
@@ -1108,7 +1112,7 @@ function renderInfo() {
       <summary>🫀 Zones d'intensitat</summary>
       <div class="dbody">
         ${ZONES.map(z => `<div class="zone"><span class="z">${z[0]}</span><span>${z[1]}</span><span class="p">${z[2]}</span></div>`).join('')}
-        <p style="margin-top:8px;font-size:12px;color:#999">% de la FC de llindar: la mitjana dels últims 20' d'un test de 30' a tope en pujada.</p>
+        <p style="margin-top:8px;font-size:12px;color:#999">${ZONES_NOTE}</p>
       </div>
     </details>
     <details id="weekEd">
