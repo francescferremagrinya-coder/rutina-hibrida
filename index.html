@@ -2820,8 +2820,41 @@ function renderWeightSheet() {
     </div>
     ${bw.length ? `<label>Últimes pesades</label><div class="wlist">${bw.slice(-8).reverse().map(e => `<span><i>${fmtShort(e.date)}</i>${kg(e.kg)}<button onclick="delBW('${e.date}')">×</button></span>`).join('')}</div>` : ''}
     <div class="whint">Amb tant d'entrenament, no baixis més de 0,5 kg per setmana: per sota d'això perds força i rendiment.</div>
+    ${waistSection()}
     <div class="btns"><button class="b-main" onclick="closeSheet()">Fet</button></div>`;
 }
+
+// ---------- Perímetre de cintura ----------
+function getWaist() { try { return JSON.parse(lsGet('rh_waist', '[]')).sort((a, b) => a.date < b.date ? -1 : 1); } catch { return []; } }
+function setWaist(arr) { lsSet('rh_waist', JSON.stringify(arr)); }
+function getHeight() { const h = parseFloat(lsGet('rh_height', '')); return isNaN(h) ? null : h; }
+function waistSection() {
+  const w = getWaist(), h = getHeight(), last = w[w.length-1];
+  const goal = h ? Math.round(h / 2) : null;
+  const ratio = last && h ? last.cm / h : null;
+  const st = !ratio ? '' : ratio < 0.5 ? '<b>Dins del rang bo ✓</b>' : `Falten <b>${kg(last.cm - goal).replace(',0', '')} cm</b> per a l'objectiu (${goal} cm)`;
+  const bmi = h ? (() => { const bw = getBW(); return bw.length ? bw[bw.length-1].kg / Math.pow(h / 100, 2) : null; })() : null;
+  return `
+    <h3 style="margin-top:22px">📏 Cintura</h3>
+    <div class="num">${last ? kg(last.cm).replace(',0', '') : '—'}<small>cm</small></div>
+    <div class="meta">${last ? `Cintura / alçada: <b>${String(ratio ? ratio.toFixed(2) : '—').replace('.', ',')}</b> (objectiu < 0,50)<br>${st}` : 'Mesura-la al nivell del melic, al matí, sense apretar la panxa. Un cop al mes.'}${last && w.length > 1 ? `<br><b>${signed(last.cm - w[0].cm)} cm</b> des del ${fmtShort(w[0].date)}` : ''}${bmi ? `<br>IMC: ${kg(bmi)} (no distingeix múscul de greix)` : ''}</div>
+    ${w.length > 1 ? `<div class="wchart">${weightChart(w.map(e => ({ date: e.date, kg: e.cm })), goal)}</div>` : ''}
+    <div class="wrow">
+      <input id="waistInput" type="text" inputmode="decimal" placeholder="Cintura d'avui en cm, ex: 96" onkeydown="if(event.key==='Enter')saveWaist()">
+      <button onclick="saveWaist()">Desa</button>
+    </div>
+    <div class="wset"><div><label>Alçada (cm)</label><input type="text" inputmode="decimal" value="${h ? h : ''}" placeholder="ex: 188" onchange="setHeight(this.value)"></div></div>
+    ${w.length ? `<label>Últimes mesures</label><div class="wlist">${w.slice(-6).reverse().map(e => `<span><i>${fmtShort(e.date)}</i>${kg(e.cm).replace(',0', '')}<button onclick="delWaist('${e.date}')">×</button></span>`).join('')}</div>` : ''}`;
+}
+function saveWaist() {
+  const val = num(document.getElementById('waistInput').value);
+  if (val === null || val < 40 || val > 200) { toast('Escriu una mesura vàlida en cm'); return; }
+  const arr = getWaist().filter(e => e.date !== iso(today()));
+  arr.push({ date: iso(today()), cm: Math.round(val * 10) / 10 });
+  setWaist(arr); renderWeightSheet(); toast('Cintura desada: ' + kg(val).replace(',0', '') + ' cm');
+}
+function delWaist(date) { setWaist(getWaist().filter(e => e.date !== date)); renderWeightSheet(); }
+function setHeight(v) { const h = num(v); if (h === null) lsDel('rh_height'); else lsSet('rh_height', String(h)); renderWeightSheet(); }
 
 function saveBW() {
   const val = num(document.getElementById('bwInput').value);
@@ -2907,6 +2940,12 @@ document.title = PLAN.title;
   if (!o.bench) o.bench = [{ date: '2026-12-31', kg: 105, reps: 1 }];
   if (!o.pull) o.pull = [{ date: '2026-12-31', kg: 0, reps: 2 }];
   setReptes(o);
+})();
+(function seedCintura() {
+  if (!PLAN.seeds || lsGet('rh_seed_cintura', null)) return;
+  lsSet('rh_seed_cintura', '1');
+  if (getHeight() === null) lsSet('rh_height', '188');
+  if (!getWaist().length) setWaist([{ date: '2026-12-31', cm: 97 }]);
 })();
 loadWO();
 renderAll();
