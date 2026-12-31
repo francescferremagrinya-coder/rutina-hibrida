@@ -36,6 +36,16 @@
   .race-days { font-family: 'DM Serif Display', serif; font-size: 44px; line-height: 1; margin-top: 4px; }
   .race-days small { font-family: 'DM Mono', monospace; font-size: 12px; color: #888; margin-left: 6px; }
   .pills { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .rcard { background:#f6f5f0; border-radius:14px; padding:12px; margin-top:12px; }
+  .rhead { display:flex; align-items:center; gap:10px; }
+  .rhead .ric { font-size:22px; }
+  .rhead div { flex:1; } .rhead small { display:block; color:#888; font-size:11px; margin-top:2px; }
+  .rpct { font-family:'DM Mono',monospace; font-weight:700; }
+  .bbar.rbar { margin:10px 0 6px; height:8px; border-radius:4px; }
+  .rmeta { font-size:12px; color:#555; }
+  .rrow { margin-top:8px; } .rrow input { min-width:0; }
+  .rhist { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; font-size:11px; color:#777; }
+  .rhist span { background:#fff; border-radius:8px; padding:3px 7px; } .rhist a { color:#c2410c; margin-left:4px; cursor:pointer; }
   .pill { background: #262626; color: #eee; border: none; border-radius: 20px; padding: 6px 11px; font-size: 12px; cursor: pointer; white-space: nowrap; }
   .pill b { font-weight: 700; color: #fff; }
   .pill.empty { color: #888; }
@@ -465,7 +475,7 @@ const PLAN_ID = (() => {
   return ['francesc', 'albert'].includes(id) ? id : 'francesc';
 })();
 const KPFX = PLAN_ID === 'francesc' ? '' : PLAN_ID + ':';
-const PLAN = { id: PLAN_ID, raceName: 'Rialp Matxicots · Trail 60K', title: 'Pla Híbrid — Matxicots 60K', counters: true, sundayToggle: true, seeds: true,
+const PLAN = { id: PLAN_ID, raceName: 'Rialp Matxicots · Trail 60K', title: 'Pla Híbrid — Matxicots 60K', counters: true, reptes: true, sundayToggle: true, seeds: true,
   monthKm: { base: 100, constr: 130, espec: 160, afin: 80 }, noDplus: false, longTiers: null };
 // Recorre les claus del pla actiu (sense el prefix)
 function planKeys() {
@@ -738,7 +748,7 @@ function applyAlbert() {
   ZONES_NOTE = "% de la FC de llindar: la mitjana dels últims 20' d'un test de 30' a tope.";
   PLAN.raceName = "Mitja marató · 21,1 km";
   PLAN.title = "Pla Híbrid — Albert";
-  PLAN.counters = false; PLAN.sundayToggle = false; PLAN.seeds = false;
+  PLAN.counters = false; PLAN.reptes = false; PLAN.sundayToggle = false; PLAN.seeds = false;
   PLAN.monthKm = { base: 40, espec: 55, afin: 45 };
   PLAN.noDplus = true;
   PLAN.longTiers = [1, 1.25, 1.5, 1.75, 2];
@@ -921,7 +931,7 @@ function renderHeader() {
     if (!start) return `<button class="pill empty" onclick="openSheet('${c.id}')">${c.icon} ${c.label}</button>`;
     const n = counterDays(start);
     return `<button class="pill" onclick="openSheet('${c.id}')">${c.icon} <b>${n}</b> ${n === 1 ? 'dia' : 'dies'}</button>`;
-  }).join('') + weightPill;
+  }).join('') + weightPill + (PLAN.reptes ? reptesPill() : '');
 
   const first = d0(PHASES[0].start), last = d0(PHASES[PHASES.length-1].end);
   const total = last - first;
@@ -2637,6 +2647,89 @@ function openBadges() {
   document.getElementById('sheetBg').classList.add('show');
 }
 
+
+// ---------- Reptes: 10 repeticions amb el pes corporal ----------
+const REPTES = [
+  { id:'bench', icon:'🏋️', name:'Press banca', hint:'Barra, agafament normal', weighted:true },
+  { id:'pull',  icon:'🧗', name:'Dominades', hint:'Agafament normal, braços estirats a baix', weighted:false },
+  { id:'squat', icon:'🦵', name:'Sentadeta', hint:'Barra, fins al paral·lel', weighted:true },
+];
+function getReptes() { try { return JSON.parse(lsGet('rh_reptes', '{}')) || {}; } catch { return {}; } }
+function setReptes(o) { lsSet('rh_reptes', JSON.stringify(o)); }
+function curBW() { const bw = getBW(); return bw.length ? bw[bw.length-1].kg : 95.5; }
+// Repeticions estimades amb el pes corporal (fórmula d'Epley)
+function repsAtBW(r, e, bw) {
+  const load = r.weighted ? e.kg : bw + (e.kg || 0);
+  if (!load || !e.reps) return 0;
+  const rm = e.reps === 1 ? load : load * (1 + e.reps / 30);
+  return Math.max(0, 30 * (rm / bw - 1));
+}
+function repteState(r, bw) {
+  const list = (getReptes()[r.id] || []).slice().sort((a, b) => a.date < b.date ? 1 : -1);
+  let best = null, bestEst = -1;
+  list.forEach(e => { const x = repsAtBW(r, e, bw); if (x > bestEst) { bestEst = x; best = e; } });
+  const done = list.some(e => e.reps >= 10 && (r.weighted ? e.kg >= bw - 0.05 : (e.kg || 0) >= 0));
+  const est = best ? (r.weighted ? bestEst : (best.kg ? bestEst : best.reps)) : 0;
+  return { list, best, est, done, pct: done ? 1 : Math.min(0.99, est / 10) };
+}
+function reptesPill() {
+  const bw = curBW(), n = REPTES.filter(r => repteState(r, bw).done).length;
+  return `<button class="pill" onclick="openReptes()">💪 Reptes <b>${n}/3</b></button>`;
+}
+function fmtEntry(r, e) {
+  if (r.weighted) return `${kg(e.kg).replace(',0', '')} kg × ${e.reps}`;
+  return `${e.reps} rep${e.reps === 1 ? '' : 's'}${e.kg ? ` +${kg(e.kg).replace(',0', '')} kg` : ''}`;
+}
+function openReptes() {
+  sheetId = '__reptes';
+  renderReptes();
+  document.getElementById('sheet').classList.add('show', 'tall');
+  document.getElementById('sheetBg').classList.add('show');
+}
+function renderReptes() {
+  const bw = curBW(), target = kg(bw).replace(',0', '');
+  document.getElementById('sheet').innerHTML = `
+    <h3>💪 Reptes · 10× el teu pes</h3>
+    <div class="meta">Objectiu: 10 repeticions amb <b>${target} kg</b> (el teu pes actual). Si baixes de pes, l'objectiu s'acosta sol.</div>
+    ${REPTES.map(r => {
+      const st = repteState(r, bw);
+      const goalTxt = r.weighted ? `10 × ${target} kg` : '10 dominades';
+      const estTxt = st.done ? '<b>Repte assolit! 🎯</b>'
+        : st.best && !r.weighted && !st.best.kg ? `Millor: <b>${fmtEntry(r, st.best)}</b> · en falten <b>${Math.max(0, 10 - st.best.reps)}</b>`
+        : st.best ? `Millor: <b>${fmtEntry(r, st.best)}</b> · equival a <b>${String(Math.round(st.est * 10) / 10).replace('.', ',')}</b> reps amb el teu pes`
+        : 'Encara sense registres';
+      return `<div class="rcard">
+        <div class="rhead"><span class="ric">${r.icon}</span><div><b>${r.name}</b><small>${goalTxt} · ${r.hint}</small></div><span class="rpct">${Math.round(st.pct * 100)}%</span></div>
+        <div class="bbar rbar"><i style="width:${Math.round(st.pct * 100)}%"></i></div>
+        <div class="rmeta">${estTxt}</div>
+        <div class="wrow rrow">
+          <input id="rk_${r.id}" type="text" inputmode="decimal" placeholder="${r.weighted ? 'kg' : '+kg (opc.)'}">
+          <input id="rr_${r.id}" type="text" inputmode="numeric" placeholder="reps">
+          <button onclick="saveRepte('${r.id}')">Desa</button>
+        </div>
+        ${st.list.length ? `<div class="rhist">${st.list.slice(0, 5).map((e, i) => `<span>${fmtShort(e.date)}: ${fmtEntry(r, e)} <a onclick="delRepte('${r.id}','${e.date}',${e.kg || 0},${e.reps})">✕</a></span>`).join('')}</div>` : ''}
+      </div>`;
+    }).join('')}
+    <div class="meta" style="margin-top:10px">L'equivalència és una estimació (fórmula d'Epley): serveix per veure si avances, no és exacta.</div>
+    <div class="btns"><button class="b-main" onclick="closeSheet()">Fet</button></div>`;
+}
+function saveRepte(id) {
+  const r = REPTES.find(x => x.id === id);
+  const k = num(document.getElementById('rk_' + id).value), reps = parseInt(document.getElementById('rr_' + id).value, 10);
+  if (!reps || reps < 1 || (r.weighted && !k)) { toast(r.weighted ? 'Posa els kg i les repeticions' : 'Posa les repeticions'); return; }
+  const o = getReptes(), before = repteState(r, curBW()).done;
+  (o[id] = o[id] || []).push({ date: iso(today()), kg: k || 0, reps });
+  setReptes(o);
+  renderReptes(); renderHeader();
+  if (!before && repteState(r, curBW()).done) celebrate([{ icon: r.icon, name: `10 × ${r.name}`, group: 'Repte assolit' }]);
+  else toast('Desat 💪');
+}
+function delRepte(id, date, k, reps) {
+  const o = getReptes();
+  const i = (o[id] || []).findIndex(e => e.date === date && (e.kg || 0) === k && e.reps === reps);
+  if (i >= 0) { o[id].splice(i, 1); setReptes(o); renderReptes(); renderHeader(); }
+}
+
 // ---------- Comptadors ----------
 function counterDays(start) { return Math.max(0, Math.round((today() - d0(start)) / DAY_MS)); }
 function bestOf(id) { return parseInt(lsGet('rh_cbest_' + id, '0'), 10) || 0; }
@@ -2803,6 +2896,14 @@ document.title = PLAN.title;
   evs.push({ id: 'trencacims', name: 'Trencacims Paüls (per decidir)', date: '2027-04-11', km: 23, dplus: 1650, prio: 'B',
     note: 'Per decidir si la fas i quina distància. Mitja: 23 km i 1.650 m+ (diumenge). També hi ha la Skyrace de 36 km. Cursa de preparació en plena fase de Construcció.' });
   setEvents(evs);
+})();
+(function seedReptes() {
+  if (!PLAN.reptes || lsGet('rh_seed_reptes', null)) return;
+  lsSet('rh_seed_reptes', '1');
+  const o = getReptes();
+  if (!o.bench) o.bench = [{ date: '2026-12-31', kg: 105, reps: 1 }];
+  if (!o.pull) o.pull = [{ date: '2026-12-31', kg: 0, reps: 2 }];
+  setReptes(o);
 })();
 loadWO();
 renderAll();
