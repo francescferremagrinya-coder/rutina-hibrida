@@ -518,6 +518,9 @@ const EX = {
   shortFoot: { id:"peu-curt", name:"Peu curt", sets:"3", reps:"10 × 5 s", rest:"—", note:"Escurça l'arc sense arrugar els dits." },
   calfStretch:{ id:"estiraments-dm", name:"Estiraments bessó i sòleo", sets:"—", reps:"2 × 30 s", rest:"—", note:"Genoll estirat i flexionat." },
   pushup:    { id:"flexions", name:"Flexions", sets:"3", reps:"10–15", rest:'60"', note:"Cos en línia, pit fins a prop de terra. Si en fas més de 15 fàcils, posa els peus elevats o un disc a l'esquena.", log:true },
+  bench:     { id:"banca", name:"Press banca amb barra", sets:"4", reps:"5–6", rest:"2'", note:"Comença amb 80–85 kg. Quan facis les 4 sèries de 6 netes, puja 2,5 kg. Omòplats enrere, peus a terra, barra fins al pit. Repte: 10 repeticions amb el teu pes.", priority:true, log:true },
+  pullNeg:   { id:"dom-neg", name:"Dominades negatives", sets:"3", reps:"3", rest:'90"', note:"Puja amb un salt o un banc i baixa en 5 s fins a braços estirats. Agafament normal (palmells endavant).", log:true },
+  pullBand:  { id:"dom-goma", name:"Dominades amb goma", sets:"3", reps:"5", rest:'90"', note:"Goma que et deixi fer 5 netes. Quan en facis 8, passa a una goma més fina. Apunta quina goma fas servir.", log:true },
   pullup:    { id:"dominades-dc", name:"Dominades / Lat Pulldown", sets:"4", reps:"6–8", rest:'90"', note:"Omòplats actius. Útil amb motxilla i bastons.", log:true },
   press:     { id:"press-dc", name:"Press inclinat manuelles", sets:"3", reps:"10", rest:'75"', note:"Inclinat 30°.", log:true },
   row:       { id:"rem-dc", name:"Rem en polia baixa", sets:"3", reps:"12", rest:'75"', note:"Tira del colze. Omòplats junts al final.", log:true },
@@ -532,7 +535,7 @@ const WARM_GYM = { id:"esc-forca", name:"Escalfament", sets:"—", reps:"8 min",
 
 const PEU = { label:"Peu · 10 min", items:[EX.rathleff, EX.shortFoot, EX.calfStretch] };
 const SUPERIOR = { id:"dc", title:"Tren superior", type:"GYM",
-  blocks:[{ items:[EX.pullup, EX.press, EX.row, EX.farmer, EX.deadbug] }],
+  blocks:[{ items:[WARM_GYM, EX.bench, EX.pullNeg, EX.pullBand, EX.row, EX.deadbug] }],
   hint:"No carrega les cames. Si aquest dia no pots, recupera-la divendres." };
 const REST = (id, hint="Descansa o camina amb el gos. El descans també és entrenament.") => ({ id, title:"Descans", type:"REST", blocks:[], hint });
 
@@ -553,7 +556,7 @@ let PHASES = [
       SUPERIOR,
       { id:"dj", title:"Força B", type:"GYM", blocks:[
         { label:"Força B · excèntrics", items:[WARM_GYM, EX.stepUpDown, EX.slRdl, v(EX.nordic,{rest:'60"'}), v(EX.monster,{sets:"2"}), EX.tibial, v(EX.sidePlank,{sets:"2", rest:'30"'})] },
-        { label:"Tren superior · estirar", items:[ v(EX.pullup,{sets:"3"}), v(EX.row,{rest:'60"'}) ] },
+        { label:"Tren superior · estirar", items:[ v(EX.pullNeg,{sets:"3"}), v(EX.row,{rest:'60"'}) ] },
         { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       REST("dv"),
       { id:"ds", title:"Sortida llarga", type:"MNT", hint:"Muntanya, ritme de conversa. Camina les pujades fortes.", blocks:[
@@ -584,10 +587,10 @@ let PHASES = [
         { items:[ warm("esc-dm"), run("pujades-dm","Pujades Z4","6–8 × 3'","Baixar trotant. Des de l'abril: 3 × 10' Z3–Z4.", {priority:true}), run("tornada-dm","Tornada a la calma","10 min","Caminant + estiraments.") ] } ] },
       { id:"dc", title:"Z2 + tren superior", type:"RUN", blocks:[
         { items:[ run("z2-dc","Rodatge Z2","40 min","Suau de veritat.", {priority:true}) ] },
-        { label:"Tren superior", items:[v(EX.pullup,{sets:"3"}), v(EX.press,{rest:'60"'}), v(EX.row,{rest:'60"'})] } ] },
+        { label:"Tren superior", items:[v(EX.bench,{sets:"3"}), v(EX.pullBand,{sets:"3"}), v(EX.row,{rest:'60"'})] } ] },
       { id:"dj", title:"Força B", type:"GYM", blocks:[
         { label:"Força B · excèntrics i salts", items:[WARM_GYM, EX.stepUpDown, EX.slRdl, v(EX.nordic,{rest:'60"'}), EX.boxjump, v(EX.monster,{sets:"2"}), EX.tibial] },
-        { label:"Tren superior · estirar", items:[ v(EX.pullup,{sets:"3"}), v(EX.row,{rest:'60"'}) ] },
+        { label:"Tren superior · estirar", items:[ v(EX.pullNeg,{sets:"3"}), v(EX.row,{rest:'60"'}) ] },
         { label:"Opcional · bici", items:[ run("bici-opc","Bici estàtica o el·líptica","10–15 min","Suau, amb la mateixa roba del gimnàs. Si vas just de temps, salta-te-la.") ] } ] },
       REST("dv"),
       { id:"ds", title:"Llarga amb desnivell", type:"MNT", hint:"Menja cada 30–40 min (comença per 60 g d'hidrats/h). Bastons a les pujades.", blocks:[
@@ -618,7 +621,7 @@ let PHASES = [
         { items:[ warm("esc-dm"), run("llindar-dm","Llindar Z3 amb bastons","3 × 12'","A ritme de cursa a les pujades. 3' de recuperació baixant suau.", {priority:true}), run("tornada-dm","Tornada a la calma","5 min","Caminant.") ] } ] },
       { id:"dc", title:"Z2 + tren superior", type:"RUN", blocks:[
         { items:[ run("z2-dc","Rodatge Z2","40 min","Suau.", {priority:true}) ] },
-        { label:"Tren superior", items:[v(EX.pullup,{sets:"2"}), v(EX.press,{sets:"2", rest:'60"'})] } ] },
+        { label:"Tren superior", items:[v(EX.bench,{sets:"2"}), v(EX.pullBand,{sets:"2"})] } ] },
       { id:"dj", title:"Z2 + tècnica de baixada", type:"RUN", blocks:[
         { items:[ run("z2-dj","Rodatge Z2","35 min","Suau."), run("baixada-dj","Tècnica de baixada","15 min","Passos curts i ràpids, mirada 3–4 m endavant, braços oberts.", {priority:true}), EX.rathleff ] } ] },
       REST("dv"),
